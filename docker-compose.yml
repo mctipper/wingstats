@@ -1,0 +1,8 @@
+services:
+  public:
+    build: .
+    ports:
+      - "3033:3033"
+    volumes:
+      - .:/app
+      - /app/node_modules

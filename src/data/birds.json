@@ -1,0 +1,602 @@
+[
+  {
+    "name": "Amazon Kingfisher",
+    "expansion": "Americas",
+    "strategy": "Reset-the-Birdfeeder",
+    "diceCount": 5,
+    "rolls": 1,
+    "target": "fish",
+    "reroll": true,
+    "mode": "multiple"
+  },
+  {
+    "name": "American Kestrel",
+    "expansion": "Base",
+    "strategy": "Roll-Dice-Outside-the-Birdfeeder",
+    "diceCount": 4,
+    "rolls": 1,
+    "target": "rodent",
+    "mode": "single"
+  },
+  {
+    "name": "Anhinga",
+    "expansion": "Base",
+    "strategy": "Roll-Dice-Outside-the-Birdfeeder",
+    "diceCount": 4,
+    "rolls": 1,
+    "target": "fish",
+    "mode": "single"
+  },
+  {
+    "name": "Barn Owl",
+    "expansion": "Base",
+    "strategy": "Roll-Dice-Outside-the-Birdfeeder",
+    "diceCount": 4,
+    "rolls": 1,
+    "target": "rodent",
+    "mode": "single"
+  },
+  {
+    "name": "Barred Antshrike",
+    "specialNote": "Probability of reset value of gained food only. Assumes optional re-roll when all non-target dice faces result.",
+    "expansion": "Americas",
+    "strategy": "Reset-the-Birdfeeder",
+    "diceCount": 5,
+    "rolls": 1,
+    "target": "invertebrate",
+    "reroll": true,
+    "mode": "single"
+  },
+  {
+    "name": "Black Noddy",
+    "expansion": "Oceania",
+    "strategy": "Reset-the-Birdfeeder",
+    "diceCount": 5,
+    "rolls": 1,
+    "target": "fish",
+    "reroll": true,
+    "mode": "multiple"
+  },
+  {
+    "name": "Black Skimmer",
+    "expansion": "Base",
+    "strategy": "Roll-Dice-Outside-the-Birdfeeder",
+    "diceCount": 4,
+    "rolls": 1,
+    "target": "fish",
+    "mode": "single"
+  },
+  {
+    "name": "Black-Shouldered Kite",
+    "expansion": "Oceania",
+    "strategy": "Roll-Dice-Outside-the-Birdfeeder",
+    "diceCount": 4,
+    "rolls": 1,
+    "target": "rodent",
+    "mode": "single"
+  },
+  {
+    "name": "Blue Duck",
+    "expansion": "NZ",
+    "strategy": "Reset-the-Birdfeeder",
+    "diceCount": 5,
+    "rolls": 1,
+    "target": "rodent",
+    "oppositeTarget": true,
+    "reroll": true,
+    "mode": "single"
+  },
+  {
+    "name": "Blue-Winged Teal",
+    "expansion": "NZ",
+    "strategy": "Reset-the-Birdfeeder",
+    "diceCount": 5,
+    "rolls": 1,
+    "target": "seed",
+    "reroll": true,
+    "mode": "multiple"
+  },
+  {
+    "name": "Boat-Billed Heron",
+    "expansion": "Americas",
+    "strategy": "Reset-the-Birdfeeder",
+    "diceCount": 5,
+    "rolls": 1,
+    "target": "fish, invertebrate",
+    "reroll": true,
+    "mode": "multiple",
+    "crossSection": true
+  },
+  {
+    "name": "Brahminy Kite",
+    "expansion": "Asia",
+    "strategy": "Push-Your-Luck",
+    "diceCount": 3,
+    "rolls": 3,
+    "target": "fish, rodent",
+    "mode": "single"
+  },
+  {
+    "name": "Broad-Winged Hawk",
+    "expansion": "Base",
+    "strategy": "Roll-Dice-Outside-the-Birdfeeder",
+    "diceCount": 4,
+    "rolls": 1,
+    "target": "rodent",
+    "mode": "single"
+  },
+  {
+    "name": "Bullfinch",
+    "expansion": "Europe",
+    "strategy": "Reset-the-Birdfeeder",
+    "diceCount": 5,
+    "rolls": 1,
+    "target": "seed, fruit",
+    "reroll": true,
+    "mode": "single"
+  },
+  {
+    "name": "Burrowing Owl",
+    "expansion": "Base",
+    "strategy": "Roll-Dice-Outside-the-Birdfeeder",
+    "diceCount": 4,
+    "rolls": 1,
+    "target": "rodent",
+    "mode": "single"
+  },
+  {
+    "name": "Cocoi Heron",
+    "expansion": "Americas",
+    "strategy": "Reset-the-Birdfeeder",
+    "diceCount": 5,
+    "rolls": 1,
+    "target": "fish, rodent",
+    "reroll": true,
+    "mode": "single"
+  },
+  {
+    "name": "Common Merganser",
+    "expansion": "Base",
+    "strategy": "Roll-Dice-Outside-the-Birdfeeder",
+    "diceCount": 4,
+    "rolls": 1,
+    "target": "fish",
+    "mode": "single"
+  },
+  {
+    "name": "Eastern Screech-Owl",
+    "expansion": "Base",
+    "strategy": "Roll-Dice-Outside-the-Birdfeeder",
+    "diceCount": 4,
+    "rolls": 1,
+    "target": "rodent",
+    "mode": "single"
+  },
+  {
+    "name": "Eleonora's Falcon",
+    "expansion": "Base",
+    "strategy": "Roll-Dice-Outside-the-Birdfeeder",
+    "diceCount": 4,
+    "rolls": 1,
+    "target": "rodent",
+    "mode": "single"
+  },
+  {
+    "name": "Eurasian Kestrel",
+    "expansion": "Asia",
+    "strategy": "Roll-Any-X-Dice",
+    "diceCount": 3,
+    "rolls": 1,
+    "target": "rodent",
+    "mode": "single"
+  },
+  {
+    "name": "European Bee-Eater",
+    "expansion": "Europe",
+    "strategy": "Reset-the-Birdfeeder",
+    "diceCount": 5,
+    "rolls": 1,
+    "target": "invertebrate",
+    "reroll": true,
+    "mode": "single"
+  },
+  {
+    "name": "European Honey Buzzard",
+    "expansion": "Europe",
+    "strategy": "Reset-the-Birdfeeder",
+    "diceCount": 5,
+    "rolls": 1,
+    "target": "invertebrate",
+    "reroll": true,
+    "mode": "multiple"
+  },
+  {
+    "name": "Ferruginous Hawk",
+    "expansion": "Base",
+    "strategy": "Roll-Dice-Outside-the-Birdfeeder",
+    "diceCount": 4,
+    "rolls": 1,
+    "target": "rodent",
+    "mode": "single"
+  },
+  {
+    "name": "Forest Owlet",
+    "expansion": "Asia",
+    "strategy": "Push-Your-Luck",
+    "diceCount": 2,
+    "rolls": 3,
+    "target": "invertebrate, rodent",
+    "mode": "single"
+  },
+  {
+    "name": "Galah",
+    "expansion": "Oceania",
+    "strategy": "Reset-the-Birdfeeder",
+    "diceCount": 5,
+    "rolls": 1,
+    "target": "seed",
+    "reroll": true,
+    "mode": "single"
+  },
+  {
+    "name": "Great Cormorant",
+    "expansion": "Asia",
+    "strategy": "Roll-Any-X-Dice",
+    "diceCount": 2,
+    "rolls": 1,
+    "target": "fish",
+    "mode": "single"
+  },
+  {
+    "name": "Great Potoo",
+    "expansion": "Americas",
+    "strategy": "Reset-the-Birdfeeder",
+    "diceCount": 5,
+    "rolls": 1,
+    "target": "invertebrate",
+    "reroll": true,
+    "mode": "single"
+  },
+  {
+    "name": "Grey Shrikethrush",
+    "expansion": "Oceania",
+    "strategy": "Reset-the-Birdfeeder",
+    "diceCount": 5,
+    "rolls": 1,
+    "target": "rodent",
+    "reroll": true,
+    "mode": "multiple"
+  },
+  {
+    "name": "Hawfinch",
+    "expansion": "Europe",
+    "strategy": "Reset-the-Birdfeeder",
+    "diceCount": 5,
+    "rolls": 1,
+    "target": "seed",
+    "reroll": true,
+    "mode": "single"
+  },
+  {
+    "name": "Jabiru",
+    "expansion": "Americas",
+    "strategy": "Reset-the-Birdfeeder",
+    "diceCount": 5,
+    "rolls": 1,
+    "target": "fish, invertebrate",
+    "reroll": true,
+    "mode": "single"
+  },
+  {
+    "name": "Laughing Kookaburra",
+    "expansion": "Oceania",
+    "strategy": "Reset-the-Birdfeeder",
+    "diceCount": 5,
+    "rolls": 1,
+    "target": "fish, invertebrate, rodent",
+    "reroll": true,
+    "mode": "single"
+  },
+  {
+    "name": "Little Blue Heron",
+    "expansion": "Americas",
+    "strategy": "Reset-the-Birdfeeder",
+    "diceCount": 5,
+    "rolls": 1,
+    "target": "fish, invertebrate",
+    "reroll": true,
+    "mode": "single"
+  },
+  {
+    "name": "Masked Lapwing",
+    "expansion": "Oceania",
+    "strategy": "Unique-Foods",
+    "diceCount": 5,
+    "rolls": 1,
+    "target": "fish, rodent, invertebrate, seed, fruit, nectar",
+    "mode": "single"
+  },
+  {
+    "name": "Mississippi Kite",
+    "expansion": "Base",
+    "strategy": "Reset-the-Birdfeeder",
+    "diceCount": 5,
+    "rolls": 1,
+    "target": "rodent",
+    "reroll": true,
+    "mode": "single"
+  },
+  {
+    "name": "North Island Kokako",
+    "expansion": "NZ",
+    "strategy": "Reset-the-Birdfeeder",
+    "diceCount": 5,
+    "rolls": 1,
+    "target": "fruit, nectar",
+    "reroll": true,
+    "mode": "single"
+  },
+  {
+    "name": "Northern Gannet",
+    "expansion": "Europe",
+    "strategy": "Roll-Dice-Outside-the-Birdfeeder",
+    "diceCount": 4,
+    "rolls": 1,
+    "target": "fish",
+    "mode": "multiple"
+  },
+  {
+    "name": "Northern Saw-Whet Owl",
+    "expansion": "Canada",
+    "strategy": "Roll-Dice-Outside-the-Birdfeeder",
+    "diceCount": 4,
+    "rolls": 1,
+    "target": "rodent",
+    "mode": "single"
+  },
+  {
+    "name": "Philippine Eagle",
+    "expansion": "Asia",
+    "strategy": "Match-X-Within-Y-Rolls",
+    "diceCount": 5,
+    "rolls": 3,
+    "target": "rodent",
+    "matchTarget": 3,
+    "mode": "single"
+  },
+  {
+    "name": "Piping Plover",
+    "expansion": "Canada",
+    "strategy": "Match-X-Within-Y-Rolls",
+    "diceCount": 1,
+    "rolls": 3,
+    "target": "invertebrate",
+    "matchTarget": 1,
+    "mode": "single"
+  },
+  {
+    "name": "Plain Chachalaca",
+    "specialNote": "Passive activation: possessing player may not choose to re-roll when no seed is present in activating reset.",
+    "expansion": "Americas",
+    "strategy": "Reset-the-Birdfeeder",
+    "diceCount": 5,
+    "rolls": 1,
+    "target": "seed",
+    "mode": "single"
+  },
+  {
+    "name": "Purple Heron",
+    "expansion": "Asia",
+    "strategy": "Push-Your-Luck",
+    "diceCount": 2,
+    "rolls": 3,
+    "target": "fish, invertebrate",
+    "mode": "single"
+  },
+  {
+    "name": "Pyrrhuloxia",
+    "specialNote": "Probability of reset value of gained food only. Assumes optional re-roll when all non-target dice faces result.",
+    "expansion": "USA",
+    "strategy": "Reset-the-Birdfeeder",
+    "diceCount": 5,
+    "rolls": 1,
+    "target": "seed",
+    "reroll": true,
+    "mode": "multiple"
+  },
+  {
+    "name": "Red-Legged Serima",
+    "specialNote": "Counts either seed or rodent as part of EV.",
+    "expansion": "Americas",
+    "strategy": "Reset-the-Birdfeeder",
+    "diceCount": 5,
+    "rolls": 1,
+    "target": "seed, rodent",
+    "reroll": true,
+    "mode": "multiple",
+    "crossSection": true
+  },
+  {
+    "name": "Rhinoceros Auklet",
+    "expansion": "Asia",
+    "strategy": "Roll-Any-X-Dice",
+    "diceCount": 2,
+    "rolls": 1,
+    "target": "fish",
+    "mode": "single"
+  },
+  {
+    "name": "Roadside Hawk",
+    "expansion": "Americas",
+    "strategy": "Reset-the-Birdfeeder",
+    "diceCount": 5,
+    "rolls": 1,
+    "target": "invertebrate, rodent",
+    "reroll": true,
+    "mode": "multiple",
+    "crossSection": true
+  },
+  {
+    "name": "Rufescent Tiger-Heron",
+    "expansion": "Americas",
+    "strategy": "Reset-the-Birdfeeder",
+    "diceCount": 5,
+    "rolls": 1,
+    "target": "fish, invertebrate, rodent",
+    "reroll": true,
+    "mode": "single"
+  },
+  {
+    "name": "Savanna Hawk",
+    "specialNote": "EV based on the reset outcome only, not the additional food gain.",
+    "expansion": "Americas",
+    "strategy": "Reset-the-Birdfeeder",
+    "diceCount": 5,
+    "rolls": 1,
+    "target": "invertebrate, rodent",
+    "reroll": true,
+    "mode": "single"
+  },
+  {
+    "name": "Scarlet Tanager",
+    "specialNote": "EV based on the reset outcome only, not the additional food gain.",
+    "expansion": "USA",
+    "strategy": "Reset-the-Birdfeeder",
+    "diceCount": 5,
+    "rolls": 1,
+    "target": "fruit, invertebrate",
+    "reroll": true,
+    "mode": "single"
+  },
+  {
+    "name": "Snowy Egret",
+    "expansion": "Base",
+    "strategy": "Roll-Dice-Outside-the-Birdfeeder",
+    "diceCount": 4,
+    "rolls": 1,
+    "target": "fish",
+    "mode": "single"
+  },
+  {
+    "name": "Spectacled Owl",
+    "expansion": "Americas",
+    "strategy": "Reset-the-Birdfeeder",
+    "diceCount": 5,
+    "rolls": 1,
+    "target": "rodent",
+    "reroll": true,
+    "mode": "single"
+  },
+  {
+    "name": "Sri Lanka Frogmouth",
+    "expansion": "Asia",
+    "strategy": "Roll-Any-X-Dice",
+    "diceCount": 1,
+    "rolls": 1,
+    "target": "invertebrate",
+    "mode": "single"
+  },
+  {
+    "name": "Stork-Billed Kingfisher",
+    "specialNote": "Number of rolls dependant on number of birds in the wetlands.",
+    "expansion": "Asia",
+    "strategy": "Match-X-Within-Y-Rolls",
+    "displayEV": true,
+    "diceCount": 1,
+    "rolls": 5,
+    "matchTarget": 1,
+    "target": "fish",
+    "mode": "single"
+  },
+  {
+    "name": "Tawny Frogmouth",
+    "expansion": "Oceania",
+    "strategy": "Reset-the-Birdfeeder",
+    "diceCount": 5,
+    "rolls": 1,
+    "target": "invertebrate, rodent",
+    "reroll": true,
+    "mode": "single"
+  },
+  {
+    "name": "Tufted Puffin",
+    "expansion": "Canada",
+    "strategy": "Roll-Dice-Outside-the-Birdfeeder",
+    "diceCount": 4,
+    "rolls": 3,
+    "target": "rodent",
+    "matchTarget": 12,
+    "sumAcrossRolls": true,
+    "mode": "multiple"
+  },
+  {
+    "name": "White-Bellied Sea-Eagle",
+    "expansion": "Oceania",
+    "strategy": "Reset-the-Birdfeeder",
+    "diceCount": 5,
+    "rolls": 1,
+    "target": "fish, rodent",
+    "reroll": true,
+    "mode": "single"
+  },
+  {
+    "name": "White-Faced Heron",
+    "expansion": "Oceania",
+    "strategy": "Reset-the-Birdfeeder",
+    "diceCount": 5,
+    "rolls": 1,
+    "target": "fish",
+    "reroll": true,
+    "mode": "multiple"
+  },
+  {
+    "name": "White-Faced Ibis",
+    "expansion": "Base",
+    "strategy": "Roll-Dice-Outside-the-Birdfeeder",
+    "diceCount": 4,
+    "rolls": 1,
+    "target": "fish",
+    "mode": "single"
+  },
+  {
+    "name": "White-Throated Kingfisher",
+    "expansion": "Asia",
+    "strategy": "Push-Your-Luck",
+    "diceCount": 1,
+    "rolls": 3,
+    "target": "fish, invertebrate, rodent",
+    "mode": "single"
+  },
+  {
+    "name": "Willet",
+    "expansion": "Base",
+    "strategy": "Roll-Dice-Outside-the-Birdfeeder",
+    "diceCount": 4,
+    "rolls": 1,
+    "target": "fish",
+    "mode": "single"
+  },
+  {
+    "name": "Yellow-Headed Caracara",
+    "specialNote": "Probability of reset value of gained food only. Assumes optional re-roll when all non-target dice faces result.",
+    "expansion": "Americas",
+    "strategy": "Reset-the-Birdfeeder",
+    "diceCount": 5,
+    "rolls": 1,
+    "target": "invertebrate, rodent",
+    "reroll": true,
+    "mode": "single"
+  },
+  {
+    "name": "Yellowhead",
+    "expansion": "NZ",
+    "strategy": "Roll-Dice-Outside-the-Birdfeeder",
+    "diceCount": 5,
+    "rolls": 2,
+    "target": "invertebrate",
+    "reroll": true,
+    "matchTarget": 10,
+    "sumAcrossRolls": true,
+    "mode": "multiple"
+  }
+]

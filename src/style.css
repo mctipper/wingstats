@@ -1,0 +1,28 @@
+/* just mobile things */
+@media (max-width: 600px) {
+  /* Allow the table to fill the screen */
+  table {
+    width: 100% !important;
+    table-layout: fixed; /* Ensures columns don't overflow unexpectedly */
+  }
+
+  /* Reset the cell widths to be fluid */
+  #bird-table td, #bird-table th {
+    font-size: 100px;
+    width: auto !important;
+    min-width: auto !important;
+    max-width: none !important;
+    padding: 6px !important;
+    font-size: 14px;
+    word-wrap: break-word;
+  }
+
+  #bird-table th:nth-child(2), #bird-table td:nth-child(2), /* Expansion */
+  #bird-table th:nth-child(3), #bird-table td:nth-child(3)  /* Strategy */ {
+    display: none;
+  }
+
+  .cross-section {
+    display: none;
+  }
+}
