@@ -42,13 +42,13 @@ function standardForDiceCount(
     };
   }
 
-  // > 1 roll with matchTarget threshold (no consecutiveSuccess / sumAcrossRolls flags)
+  // > 1 roll with matchTarget threshold (no sumAcrossRolls flags)
   if (bird.matchTarget && bird.matchTarget > 0 && rolls > 1) {
     const goal = bird.matchTarget;
     const dist = ProbabilityHelper.cumulativeSuccessDistribution(diceCount, rolls, p, !!bird.withholdSuccess);
     let successProb = 0;
     for (let k = goal; k < dist.length; k++) successProb += dist[k];
-    const expectedValue = dist.reduce((s, prob, i) => s + i * prob, 0);
+    const expectedValue = goal * successProb;
     return {
       diceCount,
       diceType,
