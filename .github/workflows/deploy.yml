@@ -3,6 +3,13 @@ name: Deploy Vite Site Upon Main Push
 on:
   push:
     branches: [ "main" ]
+    paths:
+      - "index.html"
+      - "src/**"
+      - "public/**"
+      - "vite.config.ts"
+      - "package.json"
+      - "package-lock.json"
   workflow_dispatch:
 
 permissions:

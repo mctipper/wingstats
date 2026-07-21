@@ -1,13 +1,19 @@
 # Wingstats
 
+![Node](https://img.shields.io/badge/Node-24.x-43853D?logo=node.js&logoColor=green)
+![TypeScript](https://img.shields.io/badge/TypeScript-7.x-3178C6?logo=typescript&logoColor=blue)
+![Vite](https://img.shields.io/badge/Vite-8.x-646CFF?logo=vite&logoColor=pruple)
+
+
 Simple client-side app to compute probabilities and expected values for Wingspan dice strategies.
-
-Use `nvm use` to ensure correct versions running etc...  
-
-"Deployable" with docker etc...
 
 ## TODO
 
 - Separate "Wingstats" page for 'drawing cards' probabilities, e.g. wingspan < 100cm or reset the birdtray for platform/star bird etc...  
 - Point/Nest/Food distributions by habitat and all those things.  
 - Playwright UI testing
+
+## Blahblahs
+
+- Everything 'Wingspan' related is wholly owned by Stonemeier Games. Great game much thankyous.
+- Taken pretty big testing steps to ensure accuracy of everything produced stats-wise here; hopefully it's oll korrect.  
