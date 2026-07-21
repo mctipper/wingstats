@@ -20,61 +20,7 @@ function standardForDiceCount(
   const opposite = !!bird.oppositeTarget;
   const mode = bird.mode;
 
-  if (bird.consecutiveSuccess && rolls > 1) {
-    if (mode === 'single') {
-      const perFail = ProbabilityHelper.distributionCounts(diceCount, p)[0];
-      const perSuccess = 1 - perFail;
-      const goal = bird.matchTarget ?? 1;
-
-      const dist = new Array(rolls + 1).fill(0);
-      for (let k = 0; k <= rolls; k++) dist[k] = ProbabilityHelper.probExactly(k, rolls, perSuccess);
-
-      let successProb: number;
-      if (opposite) {
-        successProb = ProbabilityHelper.probExactly(0, rolls, perSuccess);
-      } else {
-        let sum = 0;
-        for (let k = goal; k <= rolls; k++) sum += ProbabilityHelper.probExactly(k, rolls, perSuccess);
-        successProb = sum;
-      }
-
-      return {
-        diceCount,
-        diceType,
-        distribution: dist,
-        failureProb: 1 - successProb,
-        successProb,
-        expectedValue: dist.reduce((s, prob, i) => s + i * prob, 0),
-        rerollApplied: false,
-        rerollProbability: 0,
-      };
-    } else {
-      const dist = ProbabilityHelper.cumulativeSuccessDistribution(diceCount, rolls, p, false);
-      const goal = bird.matchTarget ?? 1;
-
-      let successProb: number;
-      if (opposite) {
-        successProb = dist[0] ?? 0;
-      } else {
-        let sum = 0;
-        for (let k = goal; k < dist.length; k++) sum += dist[k];
-        successProb = sum;
-      }
-
-      const ev = dist.reduce((sum, prob, index) => sum + index * prob, 0);
-      return {
-        diceCount,
-        diceType,
-        distribution: dist,
-        failureProb: 1 - successProb,
-        successProb,
-        expectedValue: ev,
-        rerollApplied: false,
-        rerollProbability: 0,
-      };
-    }
-  }
-
+  // when wanting to sum up all the success across rolls (independent rolls)
   if (bird.sumAcrossRolls && rolls > 1) {
     const dist = ProbabilityHelper.cumulativeSuccessDistribution(diceCount, rolls, p, !!bird.withholdSuccess);
     let successProb = 0;
@@ -96,7 +42,26 @@ function standardForDiceCount(
     };
   }
 
-  // Base case: single-roll binomial with optional reroll conditioning
+  // > 1 roll with matchTarget threshold (no consecutiveSuccess / sumAcrossRolls flags)
+  if (bird.matchTarget && bird.matchTarget > 0 && rolls > 1) {
+    const goal = bird.matchTarget;
+    const dist = ProbabilityHelper.cumulativeSuccessDistribution(diceCount, rolls, p, !!bird.withholdSuccess);
+    let successProb = 0;
+    for (let k = goal; k < dist.length; k++) successProb += dist[k];
+    const expectedValue = dist.reduce((s, prob, i) => s + i * prob, 0);
+    return {
+      diceCount,
+      diceType,
+      distribution: dist,
+      failureProb: 1 - successProb,
+      successProb,
+      expectedValue,
+      rerollApplied: false,
+      rerollProbability: 0,
+    };
+  }
+
+  // Base case! single-roll binomial with optional reroll conditioning
   const distTarget = ProbabilityHelper.distributionCounts(diceCount, p);
   const distUsed =
     opposite && mode === 'multiple' ? ProbabilityHelper.distributionCounts(diceCount, 1 - p) : distTarget;
@@ -352,7 +317,9 @@ export function computeBird(bird: BirdConfig, diceType: Dice): ComputeResult[] {
     case 'match-x-within-y':
       return computeMatchXWithinY(bird, diceType);
 
-    case 'standard': {
+    case 'reset-the-birdfeeder':
+    case 'roll-dice-not-in-the-birdfeeder':
+    case 'roll-any-x-dice': {
       if (bird.iterateDice) {
         const arr: ComputeResult[] = [];
         for (let d = 1; d <= bird.diceCount; d++) {

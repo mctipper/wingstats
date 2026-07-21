@@ -1,5 +1,6 @@
 import type { AppState } from '@/types';
-import { handleRoute } from './router';
+import { renderShell } from '@/render/renderShell';
+import { renderDetailContent } from '@/render/renderDetail';
 import { loadBirds } from './loader/birdLoader';
 import { ComputeEngine } from './compute/computeEngine';
 
@@ -7,17 +8,18 @@ const root = document.getElementById('app') as HTMLElement;
 const state: AppState = {
   birds: [],
   engine: new ComputeEngine(),
-  searchQuery: ''
+  searchQuery: '',
 };
 
 async function init() {
   state.birds = (await loadBirds()).sort((a, b) => a.name.localeCompare(b.name));
-
-  // Listen for hash changes
-  window.addEventListener('hashchange', () => handleRoute(root, state));
-
-  // Initial render
-  handleRoute(root, state);
+  renderShell(root, state, () => {
+    const pc = root.querySelector('.page-content') as HTMLElement;
+    if (!pc) return;
+    pc.innerHTML = '';
+    renderDetailContent(pc, state);
+  });
+  renderDetailContent(root.querySelector('.page-content') as HTMLElement, state);
 }
 
 init().catch(console.error);

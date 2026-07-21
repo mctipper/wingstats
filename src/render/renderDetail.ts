@@ -1,30 +1,48 @@
-import type { BirdConfig, ComputeMode, Food, IComputeEngine, ComputeResult } from '@/types';
-import { getBirdAnchorId, formatPercent } from '@/utils';
+import type { AppState, BirdConfig, Food, ComputeResult, TableRow } from '@/types';
+import { formatPercent, camelCaseDisplay } from '@/utils';
 import { ProbabilityHelper } from '@/compute/probabilityHelper';
 
 const EV_TOOLTIP = "The 'Expected Value' a player can statistically expect per activation, based on probability and the value of success";
 const OVERALL_PROB_TOOLTIP = "The probability of any success outcome";
 
-const COMPUTE_MODE_LABELS: Record<ComputeMode, string> = {
-  'standard': 'Standard',
-  'push-your-luck': 'Push Your Luck',
-  'match-x-within-y': 'Match X Within Y',
-  'unique-foods': 'Unique Foods',
-  'unique-faces': 'Unique Faces',
-};
+function markOverall(row: string[]): TableRow {
+  const r = row as TableRow;
+  r._isOverall = true;
+  return r;
+}
+
+// shared floating tooltip element
+let _tooltipEl: HTMLDivElement | null = null;
+
+function getTooltipEl(): HTMLDivElement {
+  if (!_tooltipEl) {
+    _tooltipEl = document.createElement('div');
+    _tooltipEl.className = 'tooltip-popup';
+    _tooltipEl.style.display = 'none';
+    document.body.appendChild(_tooltipEl);
+    document.addEventListener('click', () => {
+      if (_tooltipEl) _tooltipEl.style.display = 'none';
+    });
+  }
+  return _tooltipEl;
+}
+
+function buildTargetDetails(bird: BirdConfig): string {
+  const targets = bird.target.split(',').map((target) => (target.toUpperCase())).join(', ');
+  if (bird.computeMode !== 'unique-foods' && bird.computeMode !== 'unique-faces') {
+    return `Target${bird.target.includes(',') ? 's' : ''}: ${targets}`;
+  }
+  return '';
+}
 
 function buildKeyDetails(bird: BirdConfig): string {
-  const targets = bird.target.split(',').map((target) => (target.toUpperCase())).join(', ');
   const details: string[] = [];
 
-  if (bird.computeMode !== 'unique-foods' && bird.computeMode !== 'unique-faces') details.push(`Target${bird.target.includes(',') ? 's' : ''}: ${targets}`);
-  if (bird.computeMode === 'push-your-luck' || (bird.computeMode === 'standard' && !bird.iterateDice)) details.push(`Dice: ${bird.diceCount}`)
-  if (bird.rolls && bird.rolls > 1) details.push(`Rolls: ${bird.rolls}`);
+  if (bird.computeMode === 'push-your-luck' || (bird.computeMode === 'roll-any-x-dice' && !bird.iterateDice)) details.push(`Dice: ${bird.diceCount}`);
   if (bird.computeMode === 'match-x-within-y') details.push(`Match: ${bird.matchTarget}`);
+  if (bird.rolls && bird.rolls > 1) details.push(`Rolls: ${bird.rolls}`);
   if (bird.sumAcrossRolls) details.push(`Sum Across Rolls`);
-  if (bird.oppositeTarget) details.push('Opposite Target');
-  if (bird.mode === 'multiple') details.push('Count Multiple Success');
-  if (bird.reroll === true) details.push('Reroll permitted');
+  if (bird.oppositeTarget) details.push('Targetting Opposite');
 
   return details.join(' • ');
 }
@@ -34,10 +52,17 @@ function createTooltipBtn(tooltip: string, small = false): HTMLButtonElement {
   btn.type = 'button';
   btn.textContent = '?';
   btn.title = tooltip;
-  const size = small ? '14px' : '16px';
-  const fontSize = small ? '9px' : '10px';
-  btn.style.cssText = `background:#e0e0e0;border:none;border-radius:50%;width:${size};height:${size};font-size:${fontSize};font-weight:bold;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;color:#333;flex-shrink:0;`;
-  btn.addEventListener('click', (e) => { e.stopPropagation(); alert(tooltip); });
+  btn.className = `tooltip-btn ${small ? 'tooltip-btn--sm' : 'tooltip-btn--md'}`;
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const tip = getTooltipEl();
+    tip.textContent = tooltip;
+    tip.style.display = 'block';
+    const rect = btn.getBoundingClientRect();
+    const left = Math.min(rect.left, window.innerWidth - 260);
+    tip.style.left = `${left + window.scrollX}px`;
+    tip.style.top = `${rect.bottom + 8 + window.scrollY}px`;
+  });
   return btn;
 }
 
@@ -47,24 +72,17 @@ function createTable(
   options?: { headerTooltips?: (string | null)[]; overallProbTooltip?: string }
 ): HTMLTableElement {
   const table = document.createElement('table');
-  table.style.width = '100%';
-  table.style.borderCollapse = 'collapse';
-  table.style.marginTop = '8px';
+  table.className = 'stats-table';
 
   const thead = document.createElement('thead');
   const headRow = document.createElement('tr');
   headers.forEach((header, i) => {
     const tooltip = options?.headerTooltips?.[i] ?? null;
     const th = document.createElement('th');
-    th.style.border = '1px solid #d1d5db';
-    th.style.padding = '6px';
-    th.style.textAlign = 'left';
-    th.style.background = '#f3f4f6';
-    th.style.width = `${100 / headers.length}%`;
 
     if (tooltip) {
       const wrapper = document.createElement('div');
-      wrapper.style.cssText = 'display: flex; align-items: center; gap: 4px;';
+      wrapper.className = 'th-tooltip-wrapper';
       const span = document.createElement('span');
       span.textContent = header;
       wrapper.appendChild(span);
@@ -79,19 +97,18 @@ function createTable(
   table.appendChild(thead);
 
   const tbody = document.createElement('tbody');
-  rows.forEach((rowValues, rowIndex) => {
+  rows.forEach((rowValues) => {
     const row = document.createElement('tr');
-    const isOverall = rowValues[0].toLowerCase().includes('overall');
+    const isOverall = !!(rowValues as TableRow)._isOverall;
+    if (isOverall) row.classList.add('overall');
+
     rowValues.forEach((value, colIndex) => {
       const cell = document.createElement(colIndex === 0 ? 'th' : 'td');
-      cell.style.border = '1px solid #d1d5db';
-      cell.style.padding = '6px';
-      cell.style.width = `${100 / headers.length}%`;
 
-      const isLastCol = colIndex === rowValues.length - 1;
-      if (isOverall && isLastCol && options?.overallProbTooltip) {
+      const isProbCol = colIndex === 1;
+      if (isOverall && isProbCol && options?.overallProbTooltip) {
         const wrapper = document.createElement('span');
-        wrapper.style.cssText = 'display: inline-flex; align-items: center; gap: 4px;';
+        wrapper.className = 'cell-tooltip-wrapper';
         const span = document.createElement('span');
         span.textContent = value;
         wrapper.appendChild(span);
@@ -101,11 +118,6 @@ function createTable(
         cell.textContent = value;
       }
 
-      if (isOverall) {
-        cell.style.fontStyle = 'italic';
-        cell.style.fontWeight = 'bold';
-        if (rowIndex > 1) row.style.borderTopStyle = 'double';
-      }
       row.appendChild(cell);
     });
     tbody.appendChild(row);
@@ -115,105 +127,144 @@ function createTable(
   return table;
 }
 
-function buildCrossSectionTable(bird: BirdConfig, result: ComputeResult): HTMLTableElement {
-  const targets = bird.target.split(',').map((item) => item.trim());
-  const [firstTarget, secondTarget] = targets;
-  const n = result.diceCount;
-  const dp = ProbabilityHelper.computeJointDistribution(result.diceType, firstTarget as Food, secondTarget as Food, n, bird);
-
+function buildSimpleTable(
+  headers: [string, string],
+  rows: Array<[string, string]>
+): HTMLTableElement {
   const table = document.createElement('table');
-  table.style.width = '100%';
-  table.style.borderCollapse = 'collapse';
-  table.style.marginTop = '10px';
+  table.className = 'stats-table';
 
   const thead = document.createElement('thead');
   const headRow = document.createElement('tr');
-  const headerCell = document.createElement('th');
-  const firstTargetLabel = firstTarget.toUpperCase();
-  const secondTargetLabel = secondTarget.toUpperCase();
-  headerCell.innerHTML = `<strong>${firstTargetLabel}→</strong><br>↓ ${secondTargetLabel}`;
-  headerCell.style.border = '1px solid #d1d5db';
-  headerCell.style.padding = '6px';
-  headRow.appendChild(headerCell);
-  for (let count = 0; count <= n; count += 1) {
-    const cell = document.createElement('th');
-    cell.textContent = `${count} ${firstTargetLabel}`;
-    cell.style.border = '1px solid #d1d5db';
-    cell.style.padding = '6px';
-    headRow.appendChild(cell);
-  }
-  const totalCell = document.createElement('th');
-  totalCell.innerHTML = '<strong>Total</strong>';
-  totalCell.style.border = '1px solid #d1d5db';
-  totalCell.style.padding = '6px';
-  headRow.appendChild(totalCell);
+  headers.forEach((header) => {
+    const th = document.createElement('th');
+    th.textContent = header;
+    headRow.appendChild(th);
+  });
   thead.appendChild(headRow);
   table.appendChild(thead);
 
   const tbody = document.createElement('tbody');
-  const colTotals = new Array(n + 1).fill(0);
-  let grandTotal = 0;
-  for (let rowIndex = 0; rowIndex <= n; rowIndex += 1) {
-    for (let colIndex = 0; colIndex <= n; colIndex += 1) {
-      if (rowIndex + colIndex > n) continue;
-      colTotals[colIndex] += dp[colIndex][rowIndex] || 0;
-      grandTotal += dp[colIndex][rowIndex] || 0;
-    }
-  }
-
-  for (let rowIndex = 0; rowIndex <= n; rowIndex += 1) {
+  rows.forEach(([label, val]) => {
     const row = document.createElement('tr');
-    const labelCell = document.createElement('th');
-    labelCell.textContent = `${rowIndex} ${secondTarget.toUpperCase()}`;
-    labelCell.style.border = '1px solid #d1d5db';
-    labelCell.style.padding = '6px';
-    row.appendChild(labelCell);
-
-    let rowTotal = 0;
-    for (let colIndex = 0; colIndex <= n; colIndex += 1) {
-      const cell = document.createElement('td');
-      if (rowIndex + colIndex > n) {
-        cell.innerHTML = '&nbsp;';
-      } else {
-        const probability = dp[colIndex][rowIndex] || 0;
-        rowTotal += probability;
-        const isDiagonal = rowIndex + colIndex === n;
-        cell.textContent = formatPercent(probability);
-        if (isDiagonal) cell.style.border = '2px solid #b45309';
-      }
-      cell.style.border = '1px solid #d1d5db';
-      cell.style.padding = '6px';
-      row.appendChild(cell);
-    }
-
-    const rowTotalCell = document.createElement('td');
-    rowTotalCell.innerHTML = `<strong>${formatPercent(rowTotal)}</strong>`;
-    rowTotalCell.style.border = '1px solid #d1d5db';
-    rowTotalCell.style.padding = '6px';
-    row.appendChild(rowTotalCell);
+    const th = document.createElement('th');
+    th.textContent = label;
+    const td = document.createElement('td');
+    td.textContent = val;
+    row.appendChild(th);
+    row.appendChild(td);
     tbody.appendChild(row);
-  }
-
-  const footer = document.createElement('tr');
-  const footerLabel = document.createElement('th');
-  footerLabel.innerHTML = '<strong>Total</strong>';
-  footerLabel.style.border = '1px solid #d1d5db';
-  footerLabel.style.padding = '6px';
-  footer.appendChild(footerLabel);
-  for (let count = 0; count <= n; count += 1) {
-    const cell = document.createElement('td');
-    cell.innerHTML = `<strong>${formatPercent(colTotals[count])}</strong>`;
-    cell.style.border = '1px solid #d1d5db';
-    cell.style.padding = '6px';
-    footer.appendChild(cell);
-  }
-  const grandTotalCell = document.createElement('td');
-  grandTotalCell.innerHTML = `<strong>${formatPercent(grandTotal)}</strong>`;
-  grandTotalCell.style.padding = '6px';
-  footer.appendChild(grandTotalCell);
-  tbody.appendChild(footer);
+  });
   table.appendChild(tbody);
   return table;
+}
+
+function appendCrossSection(container: HTMLElement, bird: BirdConfig, result: ComputeResult): void {
+  if (!bird.crossSection || !bird.target.includes(',') || bird.target.split(',').map((item) => item.trim()).length !== 2) {
+    return;
+  }
+
+  const targets = bird.target.split(',').map((item) => item.trim());
+  const [firstTarget, secondTarget] = targets;
+  const firstLabel = firstTarget.toUpperCase();
+  const secondLabel = secondTarget.toUpperCase();
+  const n = result.diceCount;
+  const dp = ProbabilityHelper.computeJointDistribution(result.diceType, firstTarget as Food, secondTarget as Food, n, bird);
+
+  const crossDiv = document.createElement('div');
+  crossDiv.className = 'cross-section';
+
+  const toggleBtn = document.createElement('button');
+  toggleBtn.className = 'cross-section-toggle';
+  toggleBtn.textContent = '▶ Cross-Section';
+  crossDiv.appendChild(toggleBtn);
+
+  const body = document.createElement('div');
+  body.style.display = 'none';
+
+  // joint distribution rows
+  const jointRows: Array<[string, string, string]> = [];
+  for (let i = 0; i <= n; i += 1) {
+    for (let j = 0; j <= n; j += 1) {
+      if (i + j > n) continue;
+      const prob = dp[i][j] || 0;
+      if (prob < 0.00005) continue;
+      jointRows.push([`${i} ${firstLabel}`, `${j} ${secondLabel}`, formatPercent(prob)]);
+    }
+  }
+
+  // Marginal A: P(A=i)
+  const marginalA: Array<[string, string]> = [];
+  for (let i = 0; i <= n; i += 1) {
+    let prob = 0;
+    for (let j = 0; j <= n - i; j += 1) {
+      prob += dp[i][j] || 0;
+    }
+    if (prob >= 0.00005) marginalA.push([`${i} ${firstLabel}`, formatPercent(prob)]);
+  }
+
+  // Marginal B: P(B=j)
+  const marginalB: Array<[string, string]> = [];
+  for (let j = 0; j <= n; j += 1) {
+    let prob = 0;
+    for (let i = 0; i <= n - j; i += 1) {
+      prob += dp[i][j] || 0;
+    }
+    if (prob >= 0.00005) marginalB.push([`${j} ${secondLabel}`, formatPercent(prob)]);
+  }
+
+  // "joint" table, normalised
+  const jointTitle = document.createElement('div');
+  jointTitle.className = 'cross-section-sub-title';
+  jointTitle.textContent = 'Probability of each outcome';
+  body.appendChild(jointTitle);
+
+  const jointTable = document.createElement('table');
+  jointTable.className = 'stats-table';
+  const jointThead = document.createElement('thead');
+  const jointHeadRow = document.createElement('tr');
+  [firstLabel, secondLabel, 'Prob.'].forEach((h) => {
+    const th = document.createElement('th');
+    th.textContent = h;
+    jointHeadRow.appendChild(th);
+  });
+  jointThead.appendChild(jointHeadRow);
+  jointTable.appendChild(jointThead);
+  const jointTbody = document.createElement('tbody');
+  jointRows.forEach(([a, b, p]) => {
+    const row = document.createElement('tr');
+    [a, b, p].forEach((val, idx) => {
+      const cell = document.createElement(idx === 0 ? 'th' : 'td');
+      cell.textContent = val;
+      row.appendChild(cell);
+    });
+    jointTbody.appendChild(row);
+  });
+  jointTable.appendChild(jointTbody);
+  body.appendChild(jointTable);
+
+  // marginal A table
+  const marginalATitle = document.createElement('div');
+  marginalATitle.className = 'cross-section-sub-title';
+  marginalATitle.textContent = `Marginal: ${firstLabel}`;
+  body.appendChild(marginalATitle);
+  body.appendChild(buildSimpleTable([firstLabel, 'Prob.'], marginalA));
+
+  // marginal B table
+  const marginalBTitle = document.createElement('div');
+  marginalBTitle.className = 'cross-section-sub-title';
+  marginalBTitle.textContent = `Marginal: ${secondLabel}`;
+  body.appendChild(marginalBTitle);
+  body.appendChild(buildSimpleTable([secondLabel, 'Prob.'], marginalB));
+
+  toggleBtn.addEventListener('click', () => {
+    const isOpen = body.style.display !== 'none';
+    body.style.display = isOpen ? 'none' : 'block';
+    toggleBtn.textContent = `${isOpen ? '▶' : '▼'} Cross-Section`;
+  });
+
+  crossDiv.appendChild(body);
+  container.appendChild(crossDiv);
 }
 
 function buildRowsForResult(bird: BirdConfig, result: ComputeResult, index: number): Array<Array<string>> {
@@ -222,40 +273,40 @@ function buildRowsForResult(bird: BirdConfig, result: ComputeResult, index: numb
   switch (bird.computeMode) {
     case 'match-x-within-y': {
       const stepNumber = result.stepNumber ?? index + 1;
-      rows.push([`After ${stepNumber} Roll${stepNumber === 1 ? '' : 's'}`, bird.forceDisplayEV ? result.expectedValue.toFixed(4) : '—', formatPercent(result.successProb)]);
+      rows.push(markOverall([`After ${stepNumber} Roll${stepNumber === 1 ? '' : 's'}`, formatPercent(result.successProb), bird.forceDisplayEV ? result.expectedValue.toFixed(4) : '—']));
       break;
     }
     case 'push-your-luck': {
       const stopAfter = result.stepNumber ?? index + 1;
-      rows.push([`Stop after ${stopAfter} Roll${stopAfter === 1 ? '' : 's'}`, result.expectedValue.toFixed(4), formatPercent(result.successProb)]);
+      rows.push(markOverall([`Stop after ${stopAfter} Roll${stopAfter === 1 ? '' : 's'}`, formatPercent(result.successProb), result.expectedValue.toFixed(4)]));
       break;
     }
     case 'unique-foods':
     case 'unique-faces': {
+      rows.push(markOverall(['Overall', formatPercent(result.successProb), result.expectedValue.toFixed(4)]));
       if (result.distribution?.length) {
         for (let count = 1; count < result.distribution.length; count += 1) {
           const prob = result.distribution[count] || 0;
           if (!prob) continue;
-          rows.push([`${count} unique`, '', formatPercent(prob)]);
+          rows.push([`${count} unique`, formatPercent(prob), '']);
         }
       }
-      rows.push(['Overall', result.expectedValue.toFixed(4), formatPercent(result.successProb)]);
       break;
     }
     default: {
       if (bird.mode === 'single' && bird.iterateDice) {
         const ev = result.expectedValue || 0;
         const prob = result.successProb || 0;
-        rows.push([`${result.diceCount} di${result.diceCount === 1 ? '' : 'c'}e`, ev.toFixed(4), formatPercent(prob)]);
+        rows.push([`${result.diceCount} di${result.diceCount === 1 ? '' : 'c'}e`, formatPercent(prob), ev.toFixed(4)]);
       } else if (bird.mode === 'multiple' && result.distribution?.length > 0) {
+        rows.push(markOverall(['Overall', formatPercent(result.successProb), result.expectedValue.toFixed(4)]));
         for (let count = 0; count < result.distribution.length; count += 1) {
           const prob = result.distribution[count] || 0;
           if (!prob) continue;
-          rows.push([`${count} gain`, '', formatPercent(prob)]);
+          rows.push([`${count} gain`, formatPercent(prob), '']);
         }
-        rows.push(['Overall', result.expectedValue.toFixed(4), formatPercent(result.successProb)]);
       } else {
-        rows.push(['Overall', result.expectedValue.toFixed(4), formatPercent(result.successProb)]);
+        rows.push(markOverall(['Overall', formatPercent(result.successProb), result.expectedValue.toFixed(4)]));
       }
     }
   }
@@ -263,113 +314,111 @@ function buildRowsForResult(bird: BirdConfig, result: ComputeResult, index: numb
   return rows;
 }
 
-function appendCrossSection(container: HTMLElement, bird: BirdConfig, result: ComputeResult): void {
-  if (!bird.crossSection || !bird.target.includes(',') || bird.target.split(',').map((item) => item.trim()).length !== 2) {
-    return;
+function renderTable(
+  container: HTMLElement,
+  bird: BirdConfig,
+  rows: Array<Array<string>>,
+  overallProbTooltip?: string
+): void {
+  if (rows.length === 1) {
+    const twoColRows = rows.map((r) => {
+      const cells = r.slice(1) as TableRow;
+      cells._isOverall = true;
+      return cells;
+    });
+    container.appendChild(createTable(['Prob.', 'EV'], twoColRows, { headerTooltips: [null, EV_TOOLTIP] }));
+  } else {
+    const firstColHeader = bird.computeMode === 'roll-dice-not-in-the-birdfeeder' ? 'Using' : 'Outcome';
+    container.appendChild(createTable(
+      [firstColHeader, 'Prob.', 'EV'],
+      rows,
+      { headerTooltips: [null, null, EV_TOOLTIP], overallProbTooltip }
+    ));
   }
-
-  const crossSectionDiv = document.createElement('div');
-  crossSectionDiv.className = 'cross-section';
-  const crossSectionTitle = document.createElement('div');
-  crossSectionTitle.textContent = 'Cross-Section';
-  crossSectionTitle.style.marginTop = '8px';
-  crossSectionTitle.style.fontWeight = '600';
-  crossSectionDiv.appendChild(crossSectionTitle);
-  crossSectionDiv.appendChild(buildCrossSectionTable(bird, result));
-  container.appendChild(crossSectionDiv);
 }
 
-export function renderDetailView(pageContent: HTMLElement, birds: BirdConfig[], engine: IComputeEngine, birdSlug?: string | null) {
-  pageContent.innerHTML = '';
+export function renderDetailContent(pageContent: HTMLElement, state: AppState) {
+  const query = state.searchQuery.trim().toLowerCase();
+  const visibleBirds = state.birds.filter((b) => b.name.toLowerCase().includes(query));
 
-  const backLink = document.createElement('a');
-  backLink.href = '#';
-  backLink.textContent = '← Back to overview';
-  backLink.style.display = 'inline-block';
-  backLink.style.marginBottom = '16px';
-  backLink.addEventListener('click', (e) => {
-    e.preventDefault();
-    window.location.hash = '';
-  });
-  pageContent.appendChild(backLink);
-
-  const TABLE_HEADERS = ['Outcome', 'EV', 'Prob.'];
-  const HEADER_TOOLTIPS: (string | null)[] = [null, EV_TOOLTIP, null];
-
-  birds.forEach((bird) => {
-    const results = engine.compute(bird);
+  visibleBirds.forEach((bird) => {
+    const results = state.engine.compute(bird);
     const overallProbTooltip = bird.mode === 'multiple' ? OVERALL_PROB_TOOLTIP : undefined;
-    const tableOptions = { headerTooltips: HEADER_TOOLTIPS, overallProbTooltip };
 
     const section = document.createElement('section');
-    section.id = getBirdAnchorId(bird.name);
-    section.style.marginTop = '24px';
-    section.style.padding = '18px';
-    section.style.border = '1px solid #e5e7eb';
-    section.style.borderRadius = '10px';
-    section.style.background = '#f9fafb';
+    section.className = 'bird-section';
     pageContent.appendChild(section);
 
+    const topBtn = document.createElement('a');
+    topBtn.className = 'card-top-btn';
+    topBtn.href = '#';
+    topBtn.title = 'Back to top';
+    topBtn.textContent = '↑';
+    topBtn.addEventListener('click', (e) => {
+      e.preventDefault();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    section.appendChild(topBtn);
+
     const title = document.createElement('h3');
-    title.textContent = `${bird.name} (${bird.expansion})`;
-    title.style.marginTop = '0';
-    title.style.marginBottom = '8px';
+    if (bird.wingsearchId) {
+      const link = document.createElement('a');
+      link.href = `https://navarog.github.io/wingsearch/card/${bird.wingsearchId}`;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      link.textContent = bird.name;
+      link.className = 'bird-name-link';
+      title.appendChild(link);
+    } else {
+      title.textContent = bird.name;
+    }
     section.appendChild(title);
 
     const modeLabel = document.createElement('div');
-    modeLabel.textContent = COMPUTE_MODE_LABELS[bird.computeMode];
-    modeLabel.style.cssText = 'display: inline-block; background: #dbeafe; color: #1d4ed8; padding: 2px 10px; border-radius: 12px; font-size: 0.85em; font-weight: 600; margin-bottom: 10px;';
+    modeLabel.className = 'bird-mode-badge';
+    modeLabel.textContent = camelCaseDisplay(bird.computeMode);
     section.appendChild(modeLabel);
 
-    if (bird.specialNote) {
-      const specialNote = document.createElement('p');
-      specialNote.textContent = bird.specialNote;
-      specialNote.style.fontSize = '0.95em';
-      specialNote.style.color = '#4b5563';
-      specialNote.style.marginBottom = '12px';
-      section.appendChild(specialNote);
-    }
+    const targetDetails = document.createElement('div');
+    targetDetails.className = 'bird-key-details';
+    targetDetails.textContent = buildTargetDetails(bird);
+    section.appendChild(targetDetails);
 
     const keyDetails = document.createElement('div');
+    keyDetails.className = 'bird-key-details';
     keyDetails.textContent = buildKeyDetails(bird);
-    keyDetails.style.fontSize = '0.95em';
-    keyDetails.style.color = '#4b5563';
-    keyDetails.style.marginBottom = '12px';
     section.appendChild(keyDetails);
 
     const breakdownContainer = document.createElement('div');
-    breakdownContainer.style.display = 'grid';
-    breakdownContainer.style.gap = '10px';
+    breakdownContainer.className = 'bird-breakdown';
 
     if (results.length > 0) {
       if (bird.iterateDice) {
         if (bird.mode === 'multiple') {
           results.forEach((result, index) => {
             const label = document.createElement('div');
+            label.className = 'bird-breakdown-label';
             label.textContent = `When rolling ${result.diceCount} di${result.diceCount === 1 ? '' : 'c'}e:`;
-            label.style.fontWeight = '600';
-            label.style.marginTop = '8px';
             breakdownContainer.appendChild(label);
-            breakdownContainer.appendChild(createTable(TABLE_HEADERS, buildRowsForResult(bird, result, index), tableOptions));
+            renderTable(breakdownContainer, bird, buildRowsForResult(bird, result, index), overallProbTooltip);
           });
         } else {
           const rows = results.flatMap((result, index) => buildRowsForResult(bird, result, index));
-          breakdownContainer.appendChild(createTable(TABLE_HEADERS, rows, tableOptions));
+          renderTable(breakdownContainer, bird, rows, overallProbTooltip);
         }
       } else if (bird.computeMode === 'unique-foods' || bird.computeMode === 'unique-faces') {
         results.forEach((result, index) => {
           if (result.diceType?.name) {
             const label = document.createElement('div');
+            label.className = 'bird-breakdown-label';
             label.textContent = result.diceType.name;
-            label.style.fontWeight = '600';
-            label.style.marginTop = '8px';
             breakdownContainer.appendChild(label);
           }
-          breakdownContainer.appendChild(createTable(TABLE_HEADERS, buildRowsForResult(bird, result, index), tableOptions));
+          renderTable(breakdownContainer, bird, buildRowsForResult(bird, result, index), overallProbTooltip);
         });
       } else {
         const rows = results.flatMap((result, index) => buildRowsForResult(bird, result, index));
-        breakdownContainer.appendChild(createTable(TABLE_HEADERS, rows, tableOptions));
+        renderTable(breakdownContainer, bird, rows, overallProbTooltip);
       }
 
       if (bird.crossSection && results.length > 0) {
@@ -378,14 +427,12 @@ export function renderDetailView(pageContent: HTMLElement, birds: BirdConfig[], 
     }
 
     section.appendChild(breakdownContainer);
-  });
 
-  if (birdSlug) {
-    const target = pageContent.querySelector(`#${birdSlug}`) as HTMLElement | null;
-    if (target) {
-      requestAnimationFrame(() => {
-        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
+    if (bird.specialNote) {
+      const specialNote = document.createElement('p');
+      specialNote.className = 'bird-note';
+      specialNote.textContent = bird.specialNote;
+      section.appendChild(specialNote);
     }
-  }
+  });
 }

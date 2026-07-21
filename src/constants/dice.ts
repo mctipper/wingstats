@@ -4,11 +4,11 @@ export const baseGameDice: Dice = {
   name: "Base",
   faces: [
     { foods: ["seed"] },
-    { foods: ["invertebrate"] },
+    { foods: ["slug"] },
     { foods: ["fish"] },
-    { foods: ["fruit"] },
+    { foods: ["cherry"] },
     { foods: ["rodent"] },
-    { foods: ["seed", "invertebrate"] },
+    { foods: ["seed", "slug"] },
   ],
 };
 
@@ -16,10 +16,10 @@ export const oceaniaExpansionDice: Dice = {
   name: "Oceania",
   faces: [
     { foods: ["nectar", "seed"] },
-    { foods: ["invertebrate"] },
+    { foods: ["slug"] },
     { foods: ["fish"] },
-    { foods: ["nectar", "fruit"] },
+    { foods: ["nectar", "cherry"] },
     { foods: ["rodent"] },
-    { foods: ["seed", "invertebrate"] },
+    { foods: ["seed", "slug"] },
   ],
 };

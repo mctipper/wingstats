@@ -1,16 +1,18 @@
 // String Union Types
 export type Food =
   | "seed"
-  | "invertebrate"
+  | "slug"
   | "fish"
-  | "fruit"
+  | "cherry"
   | "rodent"
   | "nectar";
 
 export type SingleMultiple = "single" | "multiple";
 
 export type ComputeMode =
-  | 'standard'
+  | 'reset-the-birdfeeder'
+  | 'roll-dice-not-in-the-birdfeeder'
+  | 'roll-any-x-dice'
   | 'push-your-luck'
   | 'match-x-within-y'
   | 'unique-foods'
@@ -19,6 +21,7 @@ export type ComputeMode =
 // Data Entities
 export type BirdConfig = {
   name: string;
+  wingsearchId: number;
   specialNote?: string;
   expansion: string;
   computeMode: ComputeMode;
@@ -67,12 +70,6 @@ export interface AppState {
   searchQuery: string;
 }
 
-export interface RenderedBirdSummary {
-  dice: string;
-  ev: string;
-  success: string;
-};
-
 export interface DiceFace {
   foods: Food[];
 }
@@ -84,3 +81,5 @@ export interface Dice {
 
 // Helper types
 export type TargetPredicate = (face: DiceFace) => boolean;
+
+export type TableRow = string[] & { _isOverall?: boolean };
