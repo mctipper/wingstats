@@ -9,23 +9,22 @@ export type Food =
 
 export type SingleMultiple = "single" | "multiple";
 
-export type DiceRollStrategy =
-  | 'Roll-Any-X-Dice'
-  | 'Reset-the-Birdfeeder'
-  | 'Roll-Dice-Outside-the-Birdfeeder'
-  | 'Push-Your-Luck'
-  | 'Match-X-Within-Y-Rolls'
-  | 'Duplicated-Faces'
-  | 'Match-Unique-Targets'
-  | 'Unique-Foods';
+export type ComputeMode =
+  | 'standard'
+  | 'push-your-luck'
+  | 'match-x-within-y'
+  | 'unique-foods'
+  | 'unique-faces';
 
 // Data Entities
 export type BirdConfig = {
   name: string;
   specialNote?: string;
   expansion: string;
-  strategy: DiceRollStrategy;
+  computeMode: ComputeMode;
   diceCount: number;
+  iterateDice?: boolean;
+  iterateRolls?: boolean;
   rolls: number;
   target: string;
   matchTarget?: number;
@@ -36,7 +35,7 @@ export type BirdConfig = {
   reroll?: boolean;
   mode: SingleMultiple;
   crossSection?: boolean;
-  displayEV?: boolean;
+  forceDisplayEV?: boolean;
 };
 
 export type ResultBase = {
@@ -45,7 +44,7 @@ export type ResultBase = {
   expectedValue: number;
 };
 
-export type StrategyResult = {
+export type ComputeResult = {
   diceCount: number;
   diceType: Dice;
   distribution: number[];
@@ -58,13 +57,13 @@ export type StrategyResult = {
 };
 
 // Interfaces
-export interface IStrategyEngine {
-  compute: (bird: BirdConfig) => StrategyResult[];
+export interface IComputeEngine {
+  compute: (bird: BirdConfig) => ComputeResult[];
 }
 
 export interface AppState {
   birds: BirdConfig[];
-  engine: IStrategyEngine;
+  engine: IComputeEngine;
   searchQuery: string;
 }
 

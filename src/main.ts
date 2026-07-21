@@ -1,12 +1,12 @@
 import type { AppState } from '@/types';
 import { handleRoute } from './router';
 import { loadBirds } from './loader/birdLoader';
-import { StrategyEngine } from './compute/strategyEngine';
+import { ComputeEngine } from './compute/computeEngine';
 
 const root = document.getElementById('app') as HTMLElement;
 const state: AppState = {
   birds: [],
-  engine: new StrategyEngine(),
+  engine: new ComputeEngine(),
   searchQuery: ''
 };
 

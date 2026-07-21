@@ -2,7 +2,7 @@
   {
     "name": "Amazon Kingfisher",
     "expansion": "Americas",
-    "strategy": "Reset-the-Birdfeeder",
+    "computeMode": "standard",
     "diceCount": 5,
     "rolls": 1,
     "target": "fish",
@@ -12,7 +12,8 @@
   {
     "name": "American Kestrel",
     "expansion": "Base",
-    "strategy": "Roll-Dice-Outside-the-Birdfeeder",
+    "computeMode": "standard",
+    "iterateDice": true,
     "diceCount": 4,
     "rolls": 1,
     "target": "rodent",
@@ -21,7 +22,8 @@
   {
     "name": "Anhinga",
     "expansion": "Base",
-    "strategy": "Roll-Dice-Outside-the-Birdfeeder",
+    "computeMode": "standard",
+    "iterateDice": true,
     "diceCount": 4,
     "rolls": 1,
     "target": "fish",
@@ -30,7 +32,8 @@
   {
     "name": "Barn Owl",
     "expansion": "Base",
-    "strategy": "Roll-Dice-Outside-the-Birdfeeder",
+    "computeMode": "standard",
+    "iterateDice": true,
     "diceCount": 4,
     "rolls": 1,
     "target": "rodent",
@@ -40,7 +43,7 @@
     "name": "Barred Antshrike",
     "specialNote": "Probability of reset value of gained food only. Assumes optional re-roll when all non-target dice faces result.",
     "expansion": "Americas",
-    "strategy": "Reset-the-Birdfeeder",
+    "computeMode": "standard",
     "diceCount": 5,
     "rolls": 1,
     "target": "invertebrate",
@@ -50,7 +53,7 @@
   {
     "name": "Black Noddy",
     "expansion": "Oceania",
-    "strategy": "Reset-the-Birdfeeder",
+    "computeMode": "standard",
     "diceCount": 5,
     "rolls": 1,
     "target": "fish",
@@ -60,7 +63,8 @@
   {
     "name": "Black Skimmer",
     "expansion": "Base",
-    "strategy": "Roll-Dice-Outside-the-Birdfeeder",
+    "computeMode": "standard",
+    "iterateDice": true,
     "diceCount": 4,
     "rolls": 1,
     "target": "fish",
@@ -69,7 +73,8 @@
   {
     "name": "Black-Shouldered Kite",
     "expansion": "Oceania",
-    "strategy": "Roll-Dice-Outside-the-Birdfeeder",
+    "computeMode": "standard",
+    "iterateDice": true,
     "diceCount": 4,
     "rolls": 1,
     "target": "rodent",
@@ -78,7 +83,7 @@
   {
     "name": "Blue Duck",
     "expansion": "NZ",
-    "strategy": "Reset-the-Birdfeeder",
+    "computeMode": "standard",
     "diceCount": 5,
     "rolls": 1,
     "target": "rodent",
@@ -89,7 +94,7 @@
   {
     "name": "Blue-Winged Teal",
     "expansion": "NZ",
-    "strategy": "Reset-the-Birdfeeder",
+    "computeMode": "standard",
     "diceCount": 5,
     "rolls": 1,
     "target": "seed",
@@ -99,7 +104,7 @@
   {
     "name": "Boat-Billed Heron",
     "expansion": "Americas",
-    "strategy": "Reset-the-Birdfeeder",
+    "computeMode": "standard",
     "diceCount": 5,
     "rolls": 1,
     "target": "fish, invertebrate",
@@ -110,7 +115,7 @@
   {
     "name": "Brahminy Kite",
     "expansion": "Asia",
-    "strategy": "Push-Your-Luck",
+    "computeMode": "push-your-luck",
     "diceCount": 3,
     "rolls": 3,
     "target": "fish, rodent",
@@ -119,7 +124,8 @@
   {
     "name": "Broad-Winged Hawk",
     "expansion": "Base",
-    "strategy": "Roll-Dice-Outside-the-Birdfeeder",
+    "computeMode": "standard",
+    "iterateDice": true,
     "diceCount": 4,
     "rolls": 1,
     "target": "rodent",
@@ -128,7 +134,7 @@
   {
     "name": "Bullfinch",
     "expansion": "Europe",
-    "strategy": "Reset-the-Birdfeeder",
+    "computeMode": "standard",
     "diceCount": 5,
     "rolls": 1,
     "target": "seed, fruit",
@@ -138,7 +144,8 @@
   {
     "name": "Burrowing Owl",
     "expansion": "Base",
-    "strategy": "Roll-Dice-Outside-the-Birdfeeder",
+    "computeMode": "standard",
+    "iterateDice": true,
     "diceCount": 4,
     "rolls": 1,
     "target": "rodent",
@@ -147,7 +154,7 @@
   {
     "name": "Cocoi Heron",
     "expansion": "Americas",
-    "strategy": "Reset-the-Birdfeeder",
+    "computeMode": "standard",
     "diceCount": 5,
     "rolls": 1,
     "target": "fish, rodent",
@@ -157,7 +164,8 @@
   {
     "name": "Common Merganser",
     "expansion": "Base",
-    "strategy": "Roll-Dice-Outside-the-Birdfeeder",
+    "computeMode": "standard",
+    "iterateDice": true,
     "diceCount": 4,
     "rolls": 1,
     "target": "fish",
@@ -166,7 +174,8 @@
   {
     "name": "Eastern Screech-Owl",
     "expansion": "Base",
-    "strategy": "Roll-Dice-Outside-the-Birdfeeder",
+    "computeMode": "standard",
+    "iterateDice": true,
     "diceCount": 4,
     "rolls": 1,
     "target": "rodent",
@@ -175,7 +184,8 @@
   {
     "name": "Eleonora's Falcon",
     "expansion": "Base",
-    "strategy": "Roll-Dice-Outside-the-Birdfeeder",
+    "computeMode": "standard",
+    "iterateDice": true,
     "diceCount": 4,
     "rolls": 1,
     "target": "rodent",
@@ -184,7 +194,7 @@
   {
     "name": "Eurasian Kestrel",
     "expansion": "Asia",
-    "strategy": "Roll-Any-X-Dice",
+    "computeMode": "standard",
     "diceCount": 3,
     "rolls": 1,
     "target": "rodent",
@@ -193,7 +203,7 @@
   {
     "name": "European Bee-Eater",
     "expansion": "Europe",
-    "strategy": "Reset-the-Birdfeeder",
+    "computeMode": "standard",
     "diceCount": 5,
     "rolls": 1,
     "target": "invertebrate",
@@ -203,7 +213,7 @@
   {
     "name": "European Honey Buzzard",
     "expansion": "Europe",
-    "strategy": "Reset-the-Birdfeeder",
+    "computeMode": "standard",
     "diceCount": 5,
     "rolls": 1,
     "target": "invertebrate",
@@ -213,7 +223,8 @@
   {
     "name": "Ferruginous Hawk",
     "expansion": "Base",
-    "strategy": "Roll-Dice-Outside-the-Birdfeeder",
+    "computeMode": "standard",
+    "iterateDice": true,
     "diceCount": 4,
     "rolls": 1,
     "target": "rodent",
@@ -222,7 +233,7 @@
   {
     "name": "Forest Owlet",
     "expansion": "Asia",
-    "strategy": "Push-Your-Luck",
+    "computeMode": "push-your-luck",
     "diceCount": 2,
     "rolls": 3,
     "target": "invertebrate, rodent",
@@ -231,7 +242,7 @@
   {
     "name": "Galah",
     "expansion": "Oceania",
-    "strategy": "Reset-the-Birdfeeder",
+    "computeMode": "standard",
     "diceCount": 5,
     "rolls": 1,
     "target": "seed",
@@ -241,7 +252,7 @@
   {
     "name": "Great Cormorant",
     "expansion": "Asia",
-    "strategy": "Roll-Any-X-Dice",
+    "computeMode": "standard",
     "diceCount": 2,
     "rolls": 1,
     "target": "fish",
@@ -250,7 +261,7 @@
   {
     "name": "Great Potoo",
     "expansion": "Americas",
-    "strategy": "Reset-the-Birdfeeder",
+    "computeMode": "standard",
     "diceCount": 5,
     "rolls": 1,
     "target": "invertebrate",
@@ -260,7 +271,7 @@
   {
     "name": "Grey Shrikethrush",
     "expansion": "Oceania",
-    "strategy": "Reset-the-Birdfeeder",
+    "computeMode": "standard",
     "diceCount": 5,
     "rolls": 1,
     "target": "rodent",
@@ -270,7 +281,7 @@
   {
     "name": "Hawfinch",
     "expansion": "Europe",
-    "strategy": "Reset-the-Birdfeeder",
+    "computeMode": "standard",
     "diceCount": 5,
     "rolls": 1,
     "target": "seed",
@@ -280,7 +291,7 @@
   {
     "name": "Jabiru",
     "expansion": "Americas",
-    "strategy": "Reset-the-Birdfeeder",
+    "computeMode": "standard",
     "diceCount": 5,
     "rolls": 1,
     "target": "fish, invertebrate",
@@ -290,7 +301,7 @@
   {
     "name": "Laughing Kookaburra",
     "expansion": "Oceania",
-    "strategy": "Reset-the-Birdfeeder",
+    "computeMode": "standard",
     "diceCount": 5,
     "rolls": 1,
     "target": "fish, invertebrate, rodent",
@@ -300,7 +311,7 @@
   {
     "name": "Little Blue Heron",
     "expansion": "Americas",
-    "strategy": "Reset-the-Birdfeeder",
+    "computeMode": "standard",
     "diceCount": 5,
     "rolls": 1,
     "target": "fish, invertebrate",
@@ -310,7 +321,7 @@
   {
     "name": "Masked Lapwing",
     "expansion": "Oceania",
-    "strategy": "Unique-Foods",
+    "computeMode": "unique-foods",
     "diceCount": 5,
     "rolls": 1,
     "target": "fish, rodent, invertebrate, seed, fruit, nectar",
@@ -319,7 +330,7 @@
   {
     "name": "Mississippi Kite",
     "expansion": "Base",
-    "strategy": "Reset-the-Birdfeeder",
+    "computeMode": "standard",
     "diceCount": 5,
     "rolls": 1,
     "target": "rodent",
@@ -327,9 +338,18 @@
     "mode": "single"
   },
   {
+    "name": "Mountain Quail",
+    "expansion": "USA",
+    "computeMode": "unique-faces",
+    "diceCount": 5,
+    "rolls": 1,
+    "target": "fish, rodent, invertebrate, seed, fruit, nectar",
+    "mode": "single"
+  },
+  {
     "name": "North Island Kokako",
     "expansion": "NZ",
-    "strategy": "Reset-the-Birdfeeder",
+    "computeMode": "standard",
     "diceCount": 5,
     "rolls": 1,
     "target": "fruit, nectar",
@@ -339,7 +359,8 @@
   {
     "name": "Northern Gannet",
     "expansion": "Europe",
-    "strategy": "Roll-Dice-Outside-the-Birdfeeder",
+    "computeMode": "standard",
+    "iterateDice": true,
     "diceCount": 4,
     "rolls": 1,
     "target": "fish",
@@ -348,7 +369,8 @@
   {
     "name": "Northern Saw-Whet Owl",
     "expansion": "Canada",
-    "strategy": "Roll-Dice-Outside-the-Birdfeeder",
+    "computeMode": "standard",
+    "iterateDice": true,
     "diceCount": 4,
     "rolls": 1,
     "target": "rodent",
@@ -357,7 +379,7 @@
   {
     "name": "Philippine Eagle",
     "expansion": "Asia",
-    "strategy": "Match-X-Within-Y-Rolls",
+    "computeMode": "match-x-within-y",
     "diceCount": 5,
     "rolls": 3,
     "target": "rodent",
@@ -367,18 +389,19 @@
   {
     "name": "Piping Plover",
     "expansion": "Canada",
-    "strategy": "Match-X-Within-Y-Rolls",
+    "computeMode": "match-x-within-y",
     "diceCount": 1,
     "rolls": 3,
     "target": "invertebrate",
     "matchTarget": 1,
-    "mode": "single"
+    "mode": "single",
+    "forceDisplayEV": true
   },
   {
     "name": "Plain Chachalaca",
     "specialNote": "Passive activation: possessing player may not choose to re-roll when no seed is present in activating reset.",
     "expansion": "Americas",
-    "strategy": "Reset-the-Birdfeeder",
+    "computeMode": "standard",
     "diceCount": 5,
     "rolls": 1,
     "target": "seed",
@@ -387,7 +410,7 @@
   {
     "name": "Purple Heron",
     "expansion": "Asia",
-    "strategy": "Push-Your-Luck",
+    "computeMode": "push-your-luck",
     "diceCount": 2,
     "rolls": 3,
     "target": "fish, invertebrate",
@@ -397,7 +420,7 @@
     "name": "Pyrrhuloxia",
     "specialNote": "Probability of reset value of gained food only. Assumes optional re-roll when all non-target dice faces result.",
     "expansion": "USA",
-    "strategy": "Reset-the-Birdfeeder",
+    "computeMode": "standard",
     "diceCount": 5,
     "rolls": 1,
     "target": "seed",
@@ -408,7 +431,7 @@
     "name": "Red-Legged Serima",
     "specialNote": "Counts either seed or rodent as part of EV.",
     "expansion": "Americas",
-    "strategy": "Reset-the-Birdfeeder",
+    "computeMode": "standard",
     "diceCount": 5,
     "rolls": 1,
     "target": "seed, rodent",
@@ -419,7 +442,7 @@
   {
     "name": "Rhinoceros Auklet",
     "expansion": "Asia",
-    "strategy": "Roll-Any-X-Dice",
+    "computeMode": "standard",
     "diceCount": 2,
     "rolls": 1,
     "target": "fish",
@@ -428,7 +451,7 @@
   {
     "name": "Roadside Hawk",
     "expansion": "Americas",
-    "strategy": "Reset-the-Birdfeeder",
+    "computeMode": "standard",
     "diceCount": 5,
     "rolls": 1,
     "target": "invertebrate, rodent",
@@ -439,7 +462,7 @@
   {
     "name": "Rufescent Tiger-Heron",
     "expansion": "Americas",
-    "strategy": "Reset-the-Birdfeeder",
+    "computeMode": "standard",
     "diceCount": 5,
     "rolls": 1,
     "target": "fish, invertebrate, rodent",
@@ -450,7 +473,7 @@
     "name": "Savanna Hawk",
     "specialNote": "EV based on the reset outcome only, not the additional food gain.",
     "expansion": "Americas",
-    "strategy": "Reset-the-Birdfeeder",
+    "computeMode": "standard",
     "diceCount": 5,
     "rolls": 1,
     "target": "invertebrate, rodent",
@@ -461,7 +484,7 @@
     "name": "Scarlet Tanager",
     "specialNote": "EV based on the reset outcome only, not the additional food gain.",
     "expansion": "USA",
-    "strategy": "Reset-the-Birdfeeder",
+    "computeMode": "standard",
     "diceCount": 5,
     "rolls": 1,
     "target": "fruit, invertebrate",
@@ -471,7 +494,8 @@
   {
     "name": "Snowy Egret",
     "expansion": "Base",
-    "strategy": "Roll-Dice-Outside-the-Birdfeeder",
+    "computeMode": "standard",
+    "iterateDice": true,
     "diceCount": 4,
     "rolls": 1,
     "target": "fish",
@@ -480,7 +504,7 @@
   {
     "name": "Spectacled Owl",
     "expansion": "Americas",
-    "strategy": "Reset-the-Birdfeeder",
+    "computeMode": "standard",
     "diceCount": 5,
     "rolls": 1,
     "target": "rodent",
@@ -490,7 +514,7 @@
   {
     "name": "Sri Lanka Frogmouth",
     "expansion": "Asia",
-    "strategy": "Roll-Any-X-Dice",
+    "computeMode": "standard",
     "diceCount": 1,
     "rolls": 1,
     "target": "invertebrate",
@@ -500,8 +524,8 @@
     "name": "Stork-Billed Kingfisher",
     "specialNote": "Number of rolls dependant on number of birds in the wetlands.",
     "expansion": "Asia",
-    "strategy": "Match-X-Within-Y-Rolls",
-    "displayEV": true,
+    "computeMode": "match-x-within-y",
+    "forceDisplayEV": true,
     "diceCount": 1,
     "rolls": 5,
     "matchTarget": 1,
@@ -511,7 +535,7 @@
   {
     "name": "Tawny Frogmouth",
     "expansion": "Oceania",
-    "strategy": "Reset-the-Birdfeeder",
+    "computeMode": "standard",
     "diceCount": 5,
     "rolls": 1,
     "target": "invertebrate, rodent",
@@ -521,7 +545,8 @@
   {
     "name": "Tufted Puffin",
     "expansion": "Canada",
-    "strategy": "Roll-Dice-Outside-the-Birdfeeder",
+    "computeMode": "standard",
+    "iterateDice": true,
     "diceCount": 4,
     "rolls": 3,
     "target": "rodent",
@@ -532,7 +557,7 @@
   {
     "name": "White-Bellied Sea-Eagle",
     "expansion": "Oceania",
-    "strategy": "Reset-the-Birdfeeder",
+    "computeMode": "standard",
     "diceCount": 5,
     "rolls": 1,
     "target": "fish, rodent",
@@ -542,7 +567,7 @@
   {
     "name": "White-Faced Heron",
     "expansion": "Oceania",
-    "strategy": "Reset-the-Birdfeeder",
+    "computeMode": "standard",
     "diceCount": 5,
     "rolls": 1,
     "target": "fish",
@@ -552,7 +577,8 @@
   {
     "name": "White-Faced Ibis",
     "expansion": "Base",
-    "strategy": "Roll-Dice-Outside-the-Birdfeeder",
+    "computeMode": "standard",
+    "iterateDice": true,
     "diceCount": 4,
     "rolls": 1,
     "target": "fish",
@@ -561,7 +587,7 @@
   {
     "name": "White-Throated Kingfisher",
     "expansion": "Asia",
-    "strategy": "Push-Your-Luck",
+    "computeMode": "push-your-luck",
     "diceCount": 1,
     "rolls": 3,
     "target": "fish, invertebrate, rodent",
@@ -570,7 +596,8 @@
   {
     "name": "Willet",
     "expansion": "Base",
-    "strategy": "Roll-Dice-Outside-the-Birdfeeder",
+    "computeMode": "standard",
+    "iterateDice": true,
     "diceCount": 4,
     "rolls": 1,
     "target": "fish",
@@ -580,7 +607,7 @@
     "name": "Yellow-Headed Caracara",
     "specialNote": "Probability of reset value of gained food only. Assumes optional re-roll when all non-target dice faces result.",
     "expansion": "Americas",
-    "strategy": "Reset-the-Birdfeeder",
+    "computeMode": "standard",
     "diceCount": 5,
     "rolls": 1,
     "target": "invertebrate, rodent",
@@ -590,7 +617,7 @@
   {
     "name": "Yellowhead",
     "expansion": "NZ",
-    "strategy": "Roll-Dice-Outside-the-Birdfeeder",
+    "computeMode": "standard",
     "diceCount": 5,
     "rolls": 2,
     "target": "invertebrate",

@@ -1,6 +1,11 @@
 import type { BirdConfig, Dice, DiceFace, Food, TargetPredicate } from '@/types';
 
 export class ProbabilityHelper {
+  static makePredicate(target: string): TargetPredicate {
+    const targets = target.split(',').map((s) => s.trim());
+    return (face) => targets.some((t) => face.foods.includes(t as any));
+  }
+
   static targetProbabilityPerFace(die: Dice, predicate: TargetPredicate): number {
     const matches = die.faces.filter((f) => this.faceMatches(f, predicate)).length;
     return matches / die.faces.length;
@@ -65,7 +70,7 @@ export class ProbabilityHelper {
     return predicate(face);
   }
 
-static computeJointDistribution(
+  static computeJointDistribution(
     dice: Dice,
     first: Food,
     second: Food,

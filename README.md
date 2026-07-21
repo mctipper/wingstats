@@ -10,4 +10,6 @@ Prerequisites
   - vite: ^8.0.0
   - vitest: ^1.0.0
 
-Set up with Docker and devcontainers.
+Use `nvm use` to ensure correct versions running etc...  
+
+"Deployable" with docker.  
