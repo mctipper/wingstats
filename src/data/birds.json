@@ -606,7 +606,7 @@
     "iterateDice": true,
     "diceCount": 4,
     "rolls": 3,
-    "target": "rodent",
+    "target": "fish",
     "matchTarget": 12,
     "sumAcrossRolls": true,
     "mode": "multiple"
