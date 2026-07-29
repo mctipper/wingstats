@@ -339,7 +339,7 @@ function renderTable(
 
 export function renderDetailContent(pageContent: HTMLElement, state: AppState) {
   const query = state.searchQuery.trim().toLowerCase();
-  const visibleBirds = state.birds.filter((b) => b.name.toLowerCase().includes(query));
+  const visibleBirds = state.birds.filter((b) => b.name.toLowerCase().includes(query) || camelCaseDisplay(b.computeMode).toLowerCase().includes(query));
 
   visibleBirds.forEach((bird) => {
     const results = state.engine.compute(bird);
