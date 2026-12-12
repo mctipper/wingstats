@@ -14,11 +14,17 @@ export function renderShell(root: HTMLElement, state: AppState, onRender: () => 
   title.className = 'app-title';
   title.textContent = 'Wingstats';
 
+  const subtitle = document.createElement('h2');
+  subtitle.className = 'app-subtitle';
+  subtitle.textContent = 'For the boardgame ';
+  subtitle.appendChild(document.createElement('em')).textContent = 'Wingspan';
+
   const blurb = document.createElement('p');
   blurb.className = 'app-blurb';
   blurb.textContent = 'Expected value and success probabilities for bird power activations that involve rolling dice.';
 
   header.appendChild(title);
+  header.appendChild(subtitle);
   header.appendChild(blurb);
 
   const stickyWrap = document.createElement('div');

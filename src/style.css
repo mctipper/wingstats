@@ -52,6 +52,14 @@ body {
   margin: 0 0 28px;
 }
 
+.app-subtitle {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.25rem;
+  font-weight: 400;
+  color: var(--accent);
+  margin: 0 0 20px;
+} 
+
 /* Sticky search wrap */
 .search-sticky-wrap {
   position: sticky;
