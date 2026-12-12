@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>404 — Wingstats</title>
+    <style>
+      :root {
+        --bg: #1a120b;
+        --bg-card: #251810;
+        --text: #f0e6d3;
+        --text-muted: #9e8878;
+        --accent: #c9a86c;
+        --border: #3d2a18;
+        --border-card: #5a3e26;
+      }
+
+      *, *::before, *::after {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font-family: system-ui, -apple-system, sans-serif;
+        font-size: 15px;
+        line-height: 1.5;
+      }
+
+      .page-shell {
+        max-width: 860px;
+        margin: 0 auto;
+        padding: 48px 24px 64px;
+        text-align: center;
+      }
+
+      .navbar {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 20px;
+        padding: 12px 0;
+        border-bottom: 1px solid var(--border);
+        margin-bottom: 40px;
+      }
+
+      .navbar a {
+        color: var(--accent);
+        text-decoration: none;
+        font-weight: 600;
+        font-size: 0.95rem;
+        padding: 4px 10px;
+        border: 1px solid var(--border-card);
+        border-radius: 6px;
+        background: var(--bg-card);
+        transition: border-color 0.15s, color 0.15s;
+      }
+
+      .navbar a:hover {
+        border-color: var(--accent);
+        color: var(--text);
+      }
+
+      h1 {
+        font-family: Georgia, 'Times New Roman', serif;
+        font-size: 3rem;
+        color: var(--accent);
+        margin: 0 0 12px;
+      }
+
+      p {
+        color: var(--text-muted);
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="page-shell">
+      <nav class="navbar" aria-label="Primary navigation">
+        <a href="/wingstats/#/">Wingstats</a>
+        <a href="/wingstats/#/wato">WATO</a>
+        <a href="/wingstats/#/byo">BYO</a>
+      </nav>
+      <h1>404</h1>
+      <p>Please use the links above to navigate back.</p>
+    </main>
+  </body>
+</html>

@@ -1,35 +1,20 @@
-import type { AppState } from '@/types';
+import type { AppRoute, AppState } from '@/types';
+import { attachHoverTooltip } from '@/render/tooltip';
 
-/*
-the title, blurb, searchbar rendering
-*/
-export function renderShell(root: HTMLElement, state: AppState, onRender: () => void): void {
-  const shell = document.createElement('div');
-  shell.className = 'page-shell';
+interface NavEntry {
+  route: AppRoute;
+  label: string;
+  href: string;
+  tooltip?: string;
+}
 
-  const header = document.createElement('header');
-  header.className = 'app-header';
+const NAV_ENTRIES: NavEntry[] = [
+  { route: 'wingstats', label: 'Wingstats', href: '#/' },
+  { route: 'wato', label: 'WATO', href: '#/wato', tooltip: 'What are the odds?' },
+  { route: 'byo', label: 'BYO', href: '#/byo', tooltip: 'Build Your Own' },
+];
 
-  const title = document.createElement('h1');
-  title.className = 'app-title';
-  title.textContent = 'Wingstats';
-
-  const subtitle = document.createElement('h2');
-  subtitle.className = 'app-subtitle';
-  subtitle.textContent = 'For the boardgame ';
-  subtitle.appendChild(document.createElement('em')).textContent = 'Wingspan';
-
-  const blurb = document.createElement('p');
-  blurb.className = 'app-blurb';
-  blurb.textContent = 'Expected value and success probabilities for bird power activations that involve rolling dice.';
-
-  header.appendChild(title);
-  header.appendChild(subtitle);
-  header.appendChild(blurb);
-
-  const stickyWrap = document.createElement('div');
-  stickyWrap.className = 'search-sticky-wrap';
-
+function buildSearchWrapper(state: AppState, onRender: () => void): HTMLDivElement {
   const searchWrapper = document.createElement('div');
   searchWrapper.className = 'search-wrapper';
 
@@ -60,6 +45,7 @@ export function renderShell(root: HTMLElement, state: AppState, onRender: () => 
   searchInput.type = 'search';
   searchInput.placeholder = 'Filter by bird name or activation...';
   searchInput.value = state.searchQuery;
+
   const clearBtn = document.createElement('button');
   clearBtn.className = 'search-clear-btn';
   clearBtn.type = 'button';
@@ -82,13 +68,115 @@ export function renderShell(root: HTMLElement, state: AppState, onRender: () => 
   searchWrapper.appendChild(searchIcon);
   searchWrapper.appendChild(searchInput);
   searchWrapper.appendChild(clearBtn);
-  stickyWrap.appendChild(searchWrapper);
+  return searchWrapper;
+}
+
+function buildNavLinks(route: AppRoute): HTMLAnchorElement[] {
+  return NAV_ENTRIES.filter((entry) => entry.route !== route).map((entry) => {
+    const link = document.createElement('a');
+    link.className = 'nav-link';
+    link.href = entry.href;
+    link.textContent = entry.label;
+    if (entry.tooltip) {
+      attachHoverTooltip(link, entry.tooltip);
+    }
+    return link;
+  });
+}
+
+export function renderTopNavbar(topNav: HTMLElement, state: AppState): void {
+  topNav.innerHTML = '';
+  for (const link of buildNavLinks(state.route)) {
+    topNav.appendChild(link);
+  }
+}
+
+export function renderStickyBar(stickyWrap: HTMLElement, state: AppState, onRender: () => void): void {
+  stickyWrap.innerHTML = '';
+
+  if (state.route !== 'wingstats') {
+    stickyWrap.style.display = 'none';
+    stickyWrap.classList.remove('is-stuck');
+    return;
+  }
+
+  stickyWrap.style.display = '';
+
+  const inner = document.createElement('div');
+  inner.className = 'sticky-bar-inner';
+
+  const stickyNav = document.createElement('nav');
+  stickyNav.className = 'app-nav sticky-nav';
+  stickyNav.setAttribute('aria-label', 'Sticky navigation');
+  for (const link of buildNavLinks(state.route)) {
+    stickyNav.appendChild(link);
+  }
+
+  inner.appendChild(stickyNav);
+  inner.appendChild(buildSearchWrapper(state, onRender));
+  stickyWrap.appendChild(inner);
+}
+
+/*
+the title, blurb, navbar + searchbar rendering
+*/
+export function renderShell(root: HTMLElement, state: AppState, onRender: () => void): void {
+  const shell = document.createElement('div');
+  shell.className = 'page-shell';
+
+  const topNav = document.createElement('nav');
+  topNav.className = 'top-navbar';
+  topNav.setAttribute('aria-label', 'Primary navigation');
+  renderTopNavbar(topNav, state);
+
+  const header = document.createElement('header');
+  header.className = 'app-header';
+
+  const title = document.createElement('h1');
+  title.className = 'app-title';
+  title.textContent = 'Wingstats';
+
+  const subtitle = document.createElement('h2');
+  subtitle.className = 'app-subtitle';
+  subtitle.textContent = 'For the boardgame ';
+  subtitle.appendChild(document.createElement('em')).textContent = 'Wingspan';
+
+  const blurb = document.createElement('p');
+  blurb.className = 'app-blurb';
+  blurb.textContent = 'Expected value and success probabilities for bird power activations that involve rolling dice.';
+
+  header.appendChild(title);
+  header.appendChild(subtitle);
+  header.appendChild(blurb);
+
+  const stickyWrap = document.createElement('div');
+  stickyWrap.className = 'search-sticky-wrap';
+  renderStickyBar(stickyWrap, state, onRender);
 
   const pageContent = document.createElement('div');
   pageContent.className = 'page-content';
 
+  shell.appendChild(topNav);
   shell.appendChild(header);
   shell.appendChild(stickyWrap);
   shell.appendChild(pageContent);
   root.appendChild(shell);
+
+  if (typeof IntersectionObserver !== 'undefined') {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry || state.route !== 'wingstats') {
+          stickyWrap.classList.remove('is-stuck');
+          topNav.classList.remove('is-merged');
+          return;
+        }
+        const stuck = !entry.isIntersecting && entry.boundingClientRect.top < 0;
+        stickyWrap.classList.toggle('is-stuck', stuck);
+        topNav.classList.toggle('is-merged', stuck);
+      },
+      { threshold: 0 },
+    );
+    observer.observe(topNav);
+  }
 }

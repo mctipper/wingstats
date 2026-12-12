@@ -64,10 +64,13 @@ export interface IComputeEngine {
   compute: (bird: BirdConfig) => ComputeResult[];
 }
 
+export type AppRoute = 'wingstats' | 'wato' | 'byo';
+
 export interface AppState {
   birds: BirdConfig[];
   engine: IComputeEngine;
   searchQuery: string;
+  route: AppRoute;
 }
 
 export interface DiceFace {
