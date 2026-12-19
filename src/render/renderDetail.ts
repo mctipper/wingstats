@@ -1,6 +1,7 @@
 import type { AppState, BirdConfig, Food, ComputeResult, TableRow } from '@/types';
 import { formatPercent, camelCaseDisplay } from '@/utils';
 import { ProbabilityHelper } from '@/compute/probabilityHelper';
+import { createTooltipBtn } from '@/render/tooltip';
 
 const EV_TOOLTIP = "The 'Expected Value' a player can statistically expect per activation, based on probability and the value of success";
 const OVERALL_PROB_TOOLTIP = "The probability of any success outcome";
@@ -9,22 +10,6 @@ function markOverall(row: string[]): TableRow {
   const r = row as TableRow;
   r._isOverall = true;
   return r;
-}
-
-// shared floating tooltip element
-let _tooltipEl: HTMLDivElement | null = null;
-
-function getTooltipEl(): HTMLDivElement {
-  if (!_tooltipEl) {
-    _tooltipEl = document.createElement('div');
-    _tooltipEl.className = 'tooltip-popup';
-    _tooltipEl.style.display = 'none';
-    document.body.appendChild(_tooltipEl);
-    document.addEventListener('click', () => {
-      if (_tooltipEl) _tooltipEl.style.display = 'none';
-    });
-  }
-  return _tooltipEl;
 }
 
 function buildTargetDetails(bird: BirdConfig): string {
@@ -45,25 +30,6 @@ function buildKeyDetails(bird: BirdConfig): string {
   if (bird.oppositeTarget) details.push('Targetting Opposite');
 
   return details.join(' • ');
-}
-
-function createTooltipBtn(tooltip: string, small = false): HTMLButtonElement {
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.textContent = '?';
-  btn.title = tooltip;
-  btn.className = `tooltip-btn ${small ? 'tooltip-btn--sm' : 'tooltip-btn--md'}`;
-  btn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    const tip = getTooltipEl();
-    tip.textContent = tooltip;
-    tip.style.display = 'block';
-    const rect = btn.getBoundingClientRect();
-    const left = Math.min(rect.left, window.innerWidth - 260);
-    tip.style.left = `${left + window.scrollX}px`;
-    tip.style.top = `${rect.bottom + 8 + window.scrollY}px`;
-  });
-  return btn;
 }
 
 function createTable(
@@ -337,18 +303,20 @@ function renderTable(
   }
 }
 
-export function renderDetailContent(pageContent: HTMLElement, state: AppState) {
-  const query = state.searchQuery.trim().toLowerCase();
-  const visibleBirds = state.birds.filter((b) => b.name.toLowerCase().includes(query) || camelCaseDisplay(b.computeMode).toLowerCase().includes(query));
+export function renderBirdCard(
+  container: HTMLElement,
+  bird: BirdConfig,
+  results: ComputeResult[],
+  options: { showTopBtn?: boolean } = {}
+): HTMLElement {
+  const { showTopBtn = true } = options;
+  const overallProbTooltip = bird.mode === 'multiple' ? OVERALL_PROB_TOOLTIP : undefined;
 
-  visibleBirds.forEach((bird) => {
-    const results = state.engine.compute(bird);
-    const overallProbTooltip = bird.mode === 'multiple' ? OVERALL_PROB_TOOLTIP : undefined;
+  const section = document.createElement('section');
+  section.className = 'bird-section';
+  container.appendChild(section);
 
-    const section = document.createElement('section');
-    section.className = 'bird-section';
-    pageContent.appendChild(section);
-
+  if (showTopBtn) {
     const topBtn = document.createElement('a');
     topBtn.className = 'card-top-btn';
     topBtn.href = '#';
@@ -359,80 +327,98 @@ export function renderDetailContent(pageContent: HTMLElement, state: AppState) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     });
     section.appendChild(topBtn);
+  }
 
-    const title = document.createElement('h3');
-    if (bird.wingsearchId) {
-      const link = document.createElement('a');
-      link.href = `https://navarog.github.io/wingsearch/card/${bird.wingsearchId}`;
-      link.target = '_blank';
-      link.rel = 'noopener noreferrer';
-      link.textContent = bird.name;
-      link.className = 'bird-name-link';
-      title.appendChild(link);
-    } else {
-      title.textContent = bird.name;
-    }
-    section.appendChild(title);
+  const title = document.createElement('h3');
+  if (bird.wingsearchId) {
+    const link = document.createElement('a');
+    link.href = `https://navarog.github.io/wingsearch/card/${bird.wingsearchId}`;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = bird.name;
+    link.className = 'bird-name-link';
+    title.appendChild(link);
+  } else {
+    title.textContent = bird.name;
+  }
+  section.appendChild(title);
 
-    const modeLabel = document.createElement('div');
-    modeLabel.className = 'bird-mode-badge';
-    modeLabel.textContent = camelCaseDisplay(bird.computeMode);
-    section.appendChild(modeLabel);
+  const modeLabel = document.createElement('div');
+  modeLabel.className = 'bird-mode-badge';
+  modeLabel.textContent = camelCaseDisplay(bird.computeMode);
+  section.appendChild(modeLabel);
 
+  const targetDetailsText = buildTargetDetails(bird);
+  if (targetDetailsText) {
     const targetDetails = document.createElement('div');
     targetDetails.className = 'bird-key-details';
-    targetDetails.textContent = buildTargetDetails(bird);
+    targetDetails.textContent = targetDetailsText;
     section.appendChild(targetDetails);
+  }
 
+  const keyDetailsText = buildKeyDetails(bird);
+  if (keyDetailsText) {
     const keyDetails = document.createElement('div');
     keyDetails.className = 'bird-key-details';
-    keyDetails.textContent = buildKeyDetails(bird);
+    keyDetails.textContent = keyDetailsText;
     section.appendChild(keyDetails);
+  }
 
-    const breakdownContainer = document.createElement('div');
-    breakdownContainer.className = 'bird-breakdown';
+  const breakdownContainer = document.createElement('div');
+  breakdownContainer.className = 'bird-breakdown';
 
-    if (results.length > 0) {
-      if (bird.iterateDice) {
-        if (bird.mode === 'multiple') {
-          results.forEach((result, index) => {
-            const label = document.createElement('div');
-            label.className = 'bird-breakdown-label';
-            label.textContent = `When rolling ${result.diceCount} di${result.diceCount === 1 ? '' : 'c'}e:`;
-            breakdownContainer.appendChild(label);
-            renderTable(breakdownContainer, bird, buildRowsForResult(bird, result, index), overallProbTooltip);
-          });
-        } else {
-          const rows = results.flatMap((result, index) => buildRowsForResult(bird, result, index));
-          renderTable(breakdownContainer, bird, rows, overallProbTooltip);
-        }
-      } else if (bird.computeMode === 'unique-foods' || bird.computeMode === 'unique-faces') {
+  if (results.length > 0) {
+    if (bird.iterateDice) {
+      if (bird.mode === 'multiple') {
         results.forEach((result, index) => {
-          if (result.diceType?.name) {
-            const label = document.createElement('div');
-            label.className = 'bird-breakdown-label';
-            label.textContent = result.diceType.name;
-            breakdownContainer.appendChild(label);
-          }
+          const label = document.createElement('div');
+          label.className = 'bird-breakdown-label';
+          label.textContent = `When rolling ${result.diceCount} di${result.diceCount === 1 ? '' : 'c'}e:`;
+          breakdownContainer.appendChild(label);
           renderTable(breakdownContainer, bird, buildRowsForResult(bird, result, index), overallProbTooltip);
         });
       } else {
         const rows = results.flatMap((result, index) => buildRowsForResult(bird, result, index));
         renderTable(breakdownContainer, bird, rows, overallProbTooltip);
       }
-
-      if (bird.crossSection && results.length > 0) {
-        appendCrossSection(breakdownContainer, bird, results[0]);
-      }
+    } else if (bird.computeMode === 'unique-foods' || bird.computeMode === 'unique-faces') {
+      results.forEach((result, index) => {
+        if (result.diceType?.name) {
+          const label = document.createElement('div');
+          label.className = 'bird-breakdown-label';
+          label.textContent = result.diceType.name;
+          breakdownContainer.appendChild(label);
+        }
+        renderTable(breakdownContainer, bird, buildRowsForResult(bird, result, index), overallProbTooltip);
+      });
+    } else {
+      const rows = results.flatMap((result, index) => buildRowsForResult(bird, result, index));
+      renderTable(breakdownContainer, bird, rows, overallProbTooltip);
     }
 
-    section.appendChild(breakdownContainer);
-
-    if (bird.specialNote) {
-      const specialNote = document.createElement('p');
-      specialNote.className = 'bird-note';
-      specialNote.textContent = bird.specialNote;
-      section.appendChild(specialNote);
+    if (bird.crossSection && results.length > 0) {
+      appendCrossSection(breakdownContainer, bird, results[0]);
     }
+  }
+
+  section.appendChild(breakdownContainer);
+
+  if (bird.specialNote) {
+    const specialNote = document.createElement('p');
+    specialNote.className = 'bird-note';
+    specialNote.textContent = bird.specialNote;
+    section.appendChild(specialNote);
+  }
+
+  return section;
+}
+
+export function renderDetailContent(pageContent: HTMLElement, state: AppState) {
+  const query = state.searchQuery.trim().toLowerCase();
+  const visibleBirds = state.birds.filter((b) => b.name.toLowerCase().includes(query) || camelCaseDisplay(b.computeMode).toLowerCase().includes(query));
+
+  visibleBirds.forEach((bird) => {
+    const results = state.engine.compute(bird);
+    renderBirdCard(pageContent, bird, results);
   });
 }

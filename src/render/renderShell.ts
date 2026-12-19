@@ -1,29 +1,40 @@
-import type { AppState } from '@/types';
+import type { AppRoute, AppState } from '@/types';
+import { attachHoverTooltip } from '@/render/tooltip';
 
-/*
-the title, blurb, searchbar rendering
-*/
-export function renderShell(root: HTMLElement, state: AppState, onRender: () => void): void {
-  const shell = document.createElement('div');
-  shell.className = 'page-shell';
+interface NavEntry {
+  route: AppRoute;
+  label: string;
+  href: string;
+  tooltip?: string;
+}
 
-  const header = document.createElement('header');
-  header.className = 'app-header';
+interface HeaderContent {
+  title: string;
+  blurb: string;
+}
 
-  const title = document.createElement('h1');
-  title.className = 'app-title';
-  title.textContent = 'Wingstats';
+const NAV_ENTRIES: NavEntry[] = [
+  { route: 'wingstats', label: 'Wingstats', href: '#/' },
+  { route: 'wato', label: 'WATO', href: '#/wato', tooltip: 'What are the odds?' },
+  { route: 'byo', label: 'BYO', href: '#/byo', tooltip: 'Build Your Own' },
+];
 
-  const blurb = document.createElement('p');
-  blurb.className = 'app-blurb';
-  blurb.textContent = 'Expected value and success probabilities for bird power activations that involve rolling dice.';
+const HEADER_CONTENT: Record<AppRoute, HeaderContent> = {
+  wingstats: {
+    title: 'Wingstats',
+    blurb: 'Expected value and success probabilities for bird power activations that involve rolling dice.',
+  },
+  wato: {
+    title: 'What are the odds?',
+    blurb: 'Compute exact single-roll probabilities for custom dice faces or combined food conditions.',
+  },
+  byo: {
+    title: 'Build Your Own',
+    blurb: 'Configure a custom bird power dice activation and inspect its probability breakdown and expected value.',
+  },
+};
 
-  header.appendChild(title);
-  header.appendChild(blurb);
-
-  const stickyWrap = document.createElement('div');
-  stickyWrap.className = 'search-sticky-wrap';
-
+function buildSearchWrapper(state: AppState, onRender: () => void): HTMLDivElement {
   const searchWrapper = document.createElement('div');
   searchWrapper.className = 'search-wrapper';
 
@@ -54,6 +65,7 @@ export function renderShell(root: HTMLElement, state: AppState, onRender: () => 
   searchInput.type = 'search';
   searchInput.placeholder = 'Filter by bird name or activation...';
   searchInput.value = state.searchQuery;
+
   const clearBtn = document.createElement('button');
   clearBtn.className = 'search-clear-btn';
   clearBtn.type = 'button';
@@ -76,13 +88,95 @@ export function renderShell(root: HTMLElement, state: AppState, onRender: () => 
   searchWrapper.appendChild(searchIcon);
   searchWrapper.appendChild(searchInput);
   searchWrapper.appendChild(clearBtn);
-  stickyWrap.appendChild(searchWrapper);
+  return searchWrapper;
+}
+
+/**
+ * Builds every navigation link, marking the current route as disabled rather
+ * than removing it so the navbar always keeps the same shape.
+ */
+function buildNavLinks(route: AppRoute): HTMLAnchorElement[] {
+  return NAV_ENTRIES.map((entry) => {
+    const link = document.createElement('a');
+    link.className = 'nav-link';
+    link.href = entry.href;
+    link.textContent = entry.label;
+
+    if (entry.route === route) {
+      link.classList.add('is-active');
+      link.setAttribute('aria-current', 'page');
+      link.setAttribute('aria-disabled', 'true');
+      link.tabIndex = -1;
+      link.addEventListener('click', (event) => event.preventDefault());
+    } else if (entry.tooltip) {
+      attachHoverTooltip(link, entry.tooltip);
+    }
+
+    return link;
+  });
+}
+
+/**
+ * Renders the persistent navigation bar. The Wingstats search lives inside the
+ * bar on the right so there is a single navigation surface on every route.
+ */
+export function renderTopNavbar(topNav: HTMLElement, state: AppState, onRender: () => void): void {
+  topNav.innerHTML = '';
+
+  const links = document.createElement('div');
+  links.className = 'app-nav';
+  for (const link of buildNavLinks(state.route)) {
+    links.appendChild(link);
+  }
+  topNav.appendChild(links);
+
+  if (state.route === 'wingstats') {
+    topNav.appendChild(buildSearchWrapper(state, onRender));
+  }
+}
+
+/** Renders the route-specific page heading beneath the navbar. */
+export function renderHeader(header: HTMLElement, route: AppRoute): void {
+  header.innerHTML = '';
+  const content = HEADER_CONTENT[route];
+
+  const title = document.createElement('h1');
+  title.className = 'app-title';
+  title.textContent = content.title;
+
+  const subtitle = document.createElement('h2');
+  subtitle.className = 'app-subtitle';
+  subtitle.textContent = 'For the boardgame ';
+  subtitle.appendChild(document.createElement('em')).textContent = 'Wingspan';
+
+  const blurb = document.createElement('p');
+  blurb.className = 'app-blurb';
+  blurb.textContent = content.blurb;
+
+  header.appendChild(title);
+  header.appendChild(subtitle);
+  header.appendChild(blurb);
+}
+
+/** Renders the persistent shell: navbar, page header and page content. */
+export function renderShell(root: HTMLElement, state: AppState, onRender: () => void): void {
+  const shell = document.createElement('div');
+  shell.className = 'page-shell';
+
+  const topNav = document.createElement('nav');
+  topNav.className = 'top-navbar';
+  topNav.setAttribute('aria-label', 'Primary navigation');
+  renderTopNavbar(topNav, state, onRender);
+
+  const header = document.createElement('header');
+  header.className = 'app-header';
+  renderHeader(header, state.route);
 
   const pageContent = document.createElement('div');
   pageContent.className = 'page-content';
 
+  shell.appendChild(topNav);
   shell.appendChild(header);
-  shell.appendChild(stickyWrap);
   shell.appendChild(pageContent);
   root.appendChild(shell);
 }

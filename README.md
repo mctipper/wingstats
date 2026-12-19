@@ -4,8 +4,18 @@
 ![TypeScript](https://img.shields.io/badge/TypeScript-7.x-3178C6?logo=typescript&logoColor=blue)
 ![Vite](https://img.shields.io/badge/Vite-8.x-646CFF?logo=vite&logoColor=pruple)
 
-
 Simple client-side app to compute probabilities and expected values for Wingspan dice strategies.
+
+# Versioning
+
+# 0.0.0
+
+- initial release of the page including all dice rolling probabilities for all birds that have such powers
+- correct i wasnt going to bother with versioning but the principle dev in me just wont let that happen, this is probably v0.4.2 or something silly tbh
+
+# 1.0.0
+
+- added 'What are the odds?' and 'Build your own' pages
 
 ## TODO
 
@@ -13,7 +23,7 @@ Simple client-side app to compute probabilities and expected values for Wingspan
 - Point/Nest/Food distributions by habitat and all those things.  
 - Playwright UI testing
 
-## Blahblahs
+# Important Blahblahs
 
 - Everything 'Wingspan' related is wholly owned by Stonemeier Games. Great game much thankyous.
 - Taken pretty big testing steps to ensure accuracy of everything produced stats-wise here; hopefully it's oll korrect.  
