@@ -375,6 +375,10 @@ export function renderWatoContent(pageContent: HTMLElement): void {
           row.appendChild(andTag);
         }
 
+        const rowControls = document.createElement('div');
+        rowControls.className = 'wato-condition-controls';
+        row.appendChild(rowControls);
+
         const cmpSelect = document.createElement('select');
         cmpSelect.className = 'form-select';
         (
@@ -393,7 +397,7 @@ export function renderWatoContent(pageContent: HTMLElement): void {
           cond.comparator = cmpSelect.value as FoodComparator;
           renderResult();
         };
-        row.appendChild(cmpSelect);
+        rowControls.appendChild(cmpSelect);
 
         const countSelect = document.createElement('select');
         countSelect.className = 'form-select form-select--narrow';
@@ -408,7 +412,7 @@ export function renderWatoContent(pageContent: HTMLElement): void {
           cond.count = Number(countSelect.value);
           renderResult();
         };
-        row.appendChild(countSelect);
+        rowControls.appendChild(countSelect);
 
         const foodSelect = document.createElement('select');
         foodSelect.className = 'form-select';
@@ -423,7 +427,7 @@ export function renderWatoContent(pageContent: HTMLElement): void {
           cond.food = foodSelect.value as Food;
           renderResult();
         };
-        row.appendChild(foodSelect);
+        rowControls.appendChild(foodSelect);
 
         const removeBtn = document.createElement('button');
         removeBtn.type = 'button';
@@ -437,7 +441,7 @@ export function renderWatoContent(pageContent: HTMLElement): void {
           renderControls();
           renderResult();
         };
-        row.appendChild(removeBtn);
+        rowControls.appendChild(removeBtn);
 
         condList.appendChild(row);
       });
