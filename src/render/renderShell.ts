@@ -8,11 +8,31 @@ interface NavEntry {
   tooltip?: string;
 }
 
+interface HeaderContent {
+  title: string;
+  blurb: string;
+}
+
 const NAV_ENTRIES: NavEntry[] = [
   { route: 'wingstats', label: 'Wingstats', href: '#/' },
   { route: 'wato', label: 'WATO', href: '#/wato', tooltip: 'What are the odds?' },
   { route: 'byo', label: 'BYO', href: '#/byo', tooltip: 'Build Your Own' },
 ];
+
+const HEADER_CONTENT: Record<AppRoute, HeaderContent> = {
+  wingstats: {
+    title: 'Wingstats',
+    blurb: 'Expected value and success probabilities for bird power activations that involve rolling dice.',
+  },
+  wato: {
+    title: 'What are the odds?',
+    blurb: 'Compute exact single-roll probabilities for custom dice faces or combined food conditions.',
+  },
+  byo: {
+    title: 'Build Your Own',
+    blurb: 'Configure a custom bird power dice activation and inspect its probability breakdown and expected value.',
+  },
+};
 
 function buildSearchWrapper(state: AppState, onRender: () => void): HTMLDivElement {
   const searchWrapper = document.createElement('div');
@@ -71,70 +91,58 @@ function buildSearchWrapper(state: AppState, onRender: () => void): HTMLDivEleme
   return searchWrapper;
 }
 
+/**
+ * Builds every navigation link, marking the current route as disabled rather
+ * than removing it so the navbar always keeps the same shape.
+ */
 function buildNavLinks(route: AppRoute): HTMLAnchorElement[] {
-  return NAV_ENTRIES.filter((entry) => entry.route !== route).map((entry) => {
+  return NAV_ENTRIES.map((entry) => {
     const link = document.createElement('a');
     link.className = 'nav-link';
     link.href = entry.href;
     link.textContent = entry.label;
-    if (entry.tooltip) {
+
+    if (entry.route === route) {
+      link.classList.add('is-active');
+      link.setAttribute('aria-current', 'page');
+      link.setAttribute('aria-disabled', 'true');
+      link.tabIndex = -1;
+      link.addEventListener('click', (event) => event.preventDefault());
+    } else if (entry.tooltip) {
       attachHoverTooltip(link, entry.tooltip);
     }
+
     return link;
   });
 }
 
-export function renderTopNavbar(topNav: HTMLElement, state: AppState): void {
+/**
+ * Renders the persistent navigation bar. The Wingstats search lives inside the
+ * bar on the right so there is a single navigation surface on every route.
+ */
+export function renderTopNavbar(topNav: HTMLElement, state: AppState, onRender: () => void): void {
   topNav.innerHTML = '';
+
+  const links = document.createElement('div');
+  links.className = 'app-nav';
   for (const link of buildNavLinks(state.route)) {
-    topNav.appendChild(link);
+    links.appendChild(link);
+  }
+  topNav.appendChild(links);
+
+  if (state.route === 'wingstats') {
+    topNav.appendChild(buildSearchWrapper(state, onRender));
   }
 }
 
-export function renderStickyBar(stickyWrap: HTMLElement, state: AppState, onRender: () => void): void {
-  stickyWrap.innerHTML = '';
-
-  if (state.route !== 'wingstats') {
-    stickyWrap.style.display = 'none';
-    stickyWrap.classList.remove('is-stuck');
-    return;
-  }
-
-  stickyWrap.style.display = '';
-
-  const inner = document.createElement('div');
-  inner.className = 'sticky-bar-inner';
-
-  const stickyNav = document.createElement('nav');
-  stickyNav.className = 'app-nav sticky-nav';
-  stickyNav.setAttribute('aria-label', 'Sticky navigation');
-  for (const link of buildNavLinks(state.route)) {
-    stickyNav.appendChild(link);
-  }
-
-  inner.appendChild(stickyNav);
-  inner.appendChild(buildSearchWrapper(state, onRender));
-  stickyWrap.appendChild(inner);
-}
-
-/*
-the title, blurb, navbar + searchbar rendering
-*/
-export function renderShell(root: HTMLElement, state: AppState, onRender: () => void): void {
-  const shell = document.createElement('div');
-  shell.className = 'page-shell';
-
-  const topNav = document.createElement('nav');
-  topNav.className = 'top-navbar';
-  topNav.setAttribute('aria-label', 'Primary navigation');
-  renderTopNavbar(topNav, state);
-
-  const header = document.createElement('header');
-  header.className = 'app-header';
+/** Renders the route-specific page heading beneath the navbar. */
+export function renderHeader(header: HTMLElement, route: AppRoute): void {
+  header.innerHTML = '';
+  const content = HEADER_CONTENT[route];
 
   const title = document.createElement('h1');
   title.className = 'app-title';
-  title.textContent = 'Wingstats';
+  title.textContent = content.title;
 
   const subtitle = document.createElement('h2');
   subtitle.className = 'app-subtitle';
@@ -143,40 +151,32 @@ export function renderShell(root: HTMLElement, state: AppState, onRender: () => 
 
   const blurb = document.createElement('p');
   blurb.className = 'app-blurb';
-  blurb.textContent = 'Expected value and success probabilities for bird power activations that involve rolling dice.';
+  blurb.textContent = content.blurb;
 
   header.appendChild(title);
   header.appendChild(subtitle);
   header.appendChild(blurb);
+}
 
-  const stickyWrap = document.createElement('div');
-  stickyWrap.className = 'search-sticky-wrap';
-  renderStickyBar(stickyWrap, state, onRender);
+/** Renders the persistent shell: navbar, page header and page content. */
+export function renderShell(root: HTMLElement, state: AppState, onRender: () => void): void {
+  const shell = document.createElement('div');
+  shell.className = 'page-shell';
+
+  const topNav = document.createElement('nav');
+  topNav.className = 'top-navbar';
+  topNav.setAttribute('aria-label', 'Primary navigation');
+  renderTopNavbar(topNav, state, onRender);
+
+  const header = document.createElement('header');
+  header.className = 'app-header';
+  renderHeader(header, state.route);
 
   const pageContent = document.createElement('div');
   pageContent.className = 'page-content';
 
   shell.appendChild(topNav);
   shell.appendChild(header);
-  shell.appendChild(stickyWrap);
   shell.appendChild(pageContent);
   root.appendChild(shell);
-
-  if (typeof IntersectionObserver !== 'undefined') {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (!entry || state.route !== 'wingstats') {
-          stickyWrap.classList.remove('is-stuck');
-          topNav.classList.remove('is-merged');
-          return;
-        }
-        const stuck = !entry.isIntersecting && entry.boundingClientRect.top < 0;
-        stickyWrap.classList.toggle('is-stuck', stuck);
-        topNav.classList.toggle('is-merged', stuck);
-      },
-      { threshold: 0 },
-    );
-    observer.observe(topNav);
-  }
 }

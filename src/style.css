@@ -11,6 +11,11 @@
   --border-card:  #5a3e26;
 }
 
+html {
+  /* Keep the centred shell at the same x-position on routes that do not scroll. */
+  scrollbar-gutter: stable;
+}
+
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -28,7 +33,7 @@ body {
 .page-shell {
   max-width: 860px;
   margin: 0 auto;
-  padding: 48px 24px 64px;
+  padding: 16px 24px 64px;
 }
 
 /* Header */
@@ -60,23 +65,12 @@ body {
   margin: 0 0 20px;
 } 
 
-/* Sticky search wrap */
-.search-sticky-wrap {
-  position: sticky;
-  top: 0;
-  z-index: 50;
-  background: var(--bg);
-  padding: 10px 0;
-  border-bottom: 1px solid var(--border);
-  margin-bottom: 20px;
-}
-
 /* Search */
 .search-wrapper {
   display: flex;
   align-items: center;
   gap: 10px;
-  max-width: 460px;
+  max-width: 420px;
   margin: 0 auto;
   border-bottom: 2px solid var(--border-card);
   padding-bottom: 10px;
@@ -401,44 +395,33 @@ body {
   letter-spacing: 0.04em;
 }
 
-/* Unified navbar + sticky bar */
+/* Unified sticky navbar */
 .top-navbar {
+  position: sticky;
+  top: 0;
+  z-index: 150;
   display: flex;
   align-items: center;
-  justify-content: flex-start;
-  gap: 14px;
-  padding: 10px 0 12px;
-  margin-bottom: 18px;
-  border-bottom: 1px solid var(--accent);
-}
-
-.top-navbar.is-merged {
-  visibility: hidden;
-}
-
-.sticky-bar-inner {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  justify-content: space-between;
   gap: 16px;
-}
-
-.sticky-nav {
-  display: none;
-  position: absolute;
-  left: 0;
-}
-
-.search-sticky-wrap.is-stuck .sticky-nav {
-  display: flex;
+  padding: 12px 0;
+  margin-bottom: 24px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--accent);
 }
 
 .app-nav {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 0;
   flex-shrink: 0;
+}
+
+.top-navbar .search-wrapper {
+  width: 100%;
+  max-width: 360px;
+  margin: 0 0 0 auto;
+  padding-bottom: 4px;
 }
 
 .nav-item {
@@ -452,23 +435,29 @@ body {
   text-decoration: none;
   font-weight: 600;
   font-size: 0.92rem;
-  padding: 5px 12px;
-  border: 1px solid var(--border-card);
-  border-radius: 6px;
-  background: var(--bg-card);
-  transition: border-color 0.15s, color 0.15s, background 0.15s;
+  padding: 6px 18px;
+  border: none;
+  background: transparent;
+  transition: color 0.15s, opacity 0.15s;
+}
+
+.nav-link:first-child {
+  padding-left: 0;
+}
+
+.nav-link + .nav-link {
+  border-left: 1px solid var(--border-card);
 }
 
 .nav-link:hover {
-  border-color: var(--accent);
   color: var(--text);
-  background: var(--bg-hover);
 }
 
-.sticky-bar-inner .search-wrapper {
-  width: 100%;
-  max-width: 380px;
-  margin: 0 auto;
+.nav-link.is-active {
+  color: var(--text-muted);
+  opacity: 0.5;
+  cursor: default;
+  pointer-events: none;
 }
 
 /* Subpages (WATO & BYO) */
@@ -771,8 +760,127 @@ body {
   margin-top: 4px;
 }
 
+.checkbox-inline.is-disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 .adv-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
   gap: 8px 14px;
+}
+
+/* Load-existing combobox */
+.combobox {
+  position: relative;
+}
+
+.combobox-list {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 120;
+  max-height: 280px;
+  overflow-y: auto;
+  background: var(--bg-card);
+  border: 1px solid var(--border-card);
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  padding: 4px;
+}
+
+.combobox-group-label {
+  display: block;
+  width: 100%;
+  background: none;
+  border: none;
+  text-align: left;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  opacity: 0.75;
+  padding: 6px 8px 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: default;
+}
+
+.combobox-option {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: none;
+  border-radius: 4px;
+  color: var(--text);
+  padding: 7px 8px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 0.9rem;
+}
+
+.combobox-option:hover,
+.combobox-option:focus-visible {
+  background: var(--bg-hover);
+  color: var(--accent);
+  outline: none;
+}
+
+.combobox-empty {
+  padding: 8px;
+  color: var(--text-muted);
+  font-size: 0.86rem;
+}
+
+/* Save & delete controls */
+.save-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.danger-btn {
+  background: var(--bg-input);
+  color: var(--text-muted);
+  border: 1px solid var(--border-card);
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.danger-btn:hover:not(:disabled) {
+  color: #d06060;
+  border-color: #d06060;
+}
+
+.secondary-btn:disabled,
+.danger-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.form-hint {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  margin: 0;
+}
+
+/* Keep the navbar usable on narrow screens */
+@media (max-width: 620px) {
+  .top-navbar {
+    flex-wrap: wrap;
+  }
+
+  .top-navbar .search-wrapper {
+    max-width: 100%;
+    margin-left: 0;
+  }
 }

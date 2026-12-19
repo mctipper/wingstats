@@ -43,10 +43,18 @@ export function multinomialProbability(diceCount: number, faceCounts: number[], 
   return ways * Math.pow(1 / numFaces, diceCount);
 }
 
+/**
+ * Computes the probability of a face composition.
+ *
+ * `anythingCount` represents wildcard dice whose face is irrelevant. Those dice
+ * are summed over every possible face, so the result is the probability that
+ * each specified face appears at least its requested number of times.
+ */
 export function computeExactFacesProbability(
   dice: Dice,
   diceCount: number,
-  faceCounts: number[]
+  faceCounts: number[],
+  anythingCount = 0
 ): WatoResult {
   if (!Number.isInteger(diceCount) || diceCount < 1 || diceCount > 5) {
     return {
@@ -75,7 +83,16 @@ export function computeExactFacesProbability(
     };
   }
 
-  const totalSelected = faceCounts.reduce((sum, c) => sum + c, 0);
+  if (!Number.isInteger(anythingCount) || anythingCount < 0) {
+    return {
+      valid: false,
+      error: 'Anything count must be a non-negative integer.',
+      probability: 0,
+      oneIn: null,
+    };
+  }
+
+  const totalSelected = faceCounts.reduce((sum, c) => sum + c, 0) + anythingCount;
   if (totalSelected !== diceCount) {
     const diff = diceCount - totalSelected;
     const msg =
@@ -90,11 +107,40 @@ export function computeExactFacesProbability(
     };
   }
 
-  const probability = Math.min(1, Math.max(0, multinomialProbability(diceCount, faceCounts, dice.faces.length)));
+  const numFaces = dice.faces.length;
+  let probability: number;
+
+  if (anythingCount === 0) {
+    probability = multinomialProbability(diceCount, faceCounts, numFaces);
+  } else {
+    // Sum every completion of the wildcard dice across all faces. Each full
+    // composition is reached exactly once, so this counts outcomes in which
+    // the specified faces appear at least their requested number of times.
+    const counts = faceCounts.slice();
+    let total = 0;
+
+    const enumerate = (faceIdx: number, remaining: number): void => {
+      if (faceIdx === numFaces - 1) {
+        counts[faceIdx] = faceCounts[faceIdx] + remaining;
+        total += multinomialProbability(diceCount, counts, numFaces);
+        return;
+      }
+
+      for (let c = 0; c <= remaining; c += 1) {
+        counts[faceIdx] = faceCounts[faceIdx] + c;
+        enumerate(faceIdx + 1, remaining - c);
+      }
+    };
+
+    enumerate(0, anythingCount);
+    probability = total;
+  }
+
+  const clamped = Math.min(1, Math.max(0, probability));
   return {
     valid: true,
-    probability,
-    oneIn: probability > 0 ? 1 / probability : null,
+    probability: clamped,
+    oneIn: clamped > 0 ? 1 / clamped : null,
   };
 }
 

@@ -13,6 +13,11 @@ function getTooltipEl(): HTMLDivElement {
   return _tooltipEl;
 }
 
+/** Hides the currently visible floating tooltip, if any. */
+export function hideActiveTooltip(): void {
+  if (_tooltipEl) _tooltipEl.style.display = 'none';
+}
+
 export function attachHoverTooltip(el: HTMLElement, tooltip: string): void {
   el.addEventListener('mouseenter', () => {
     const tip = getTooltipEl();
@@ -28,10 +33,11 @@ export function attachHoverTooltip(el: HTMLElement, tooltip: string): void {
   });
 }
 
-export function createTooltipBtn(tooltip: string, small = false): HTMLButtonElement {
+/** Creates a tooltip trigger button, optionally using a custom glyph. */
+export function createTooltipBtn(tooltip: string, small = false, glyph = '?'): HTMLButtonElement {
   const btn = document.createElement('button');
   btn.type = 'button';
-  btn.textContent = '?';
+  btn.textContent = glyph;
   btn.title = tooltip;
   btn.className = `tooltip-btn ${small ? 'tooltip-btn--sm' : 'tooltip-btn--md'}`;
   btn.addEventListener('click', (e) => {

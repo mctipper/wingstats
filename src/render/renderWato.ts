@@ -17,6 +17,7 @@ interface WatoState {
   diceCount: number;
   queryMode: WatoMode;
   faceCounts: number[];
+  anythingCount: number;
   conditions: FoodCondition[];
 }
 
@@ -32,6 +33,11 @@ function buildQuerySummary(state: WatoState, dice: Dice): string {
     const parts = dice.faces
       .map((face, i) => (state.faceCounts[i] > 0 ? `${state.faceCounts[i]}× ${formatFaceLabel(face)}` : null))
       .filter((x): x is string => x !== null);
+
+    if (state.anythingCount > 0) {
+      parts.push(`${state.anythingCount}× anything`);
+    }
+
     return `${diceLabel} • ${countLabel} • ${parts.length > 0 ? parts.join(', ') : 'No faces assigned'}`;
   }
 
@@ -42,12 +48,14 @@ function buildQuerySummary(state: WatoState, dice: Dice): string {
   return `${diceLabel} • ${countLabel} • ${condParts.join(' AND ')}`;
 }
 
+/** Renders the WATO query form and its single-roll probability result card. */
 export function renderWatoContent(pageContent: HTMLElement): void {
   const state: WatoState = {
     diceKey: 'base',
     diceCount: 5,
     queryMode: 'food-conditions',
     faceCounts: [5, 0, 0, 0, 0, 0],
+    anythingCount: 0,
     conditions: [{ comparator: 'at_least', count: 1, food: 'seed' }],
   };
 
@@ -67,7 +75,7 @@ export function renderWatoContent(pageContent: HTMLElement): void {
     const dice = getDice(state.diceKey);
     const result =
       state.queryMode === 'exact-faces'
-        ? computeExactFacesProbability(dice, state.diceCount, state.faceCounts)
+        ? computeExactFacesProbability(dice, state.diceCount, state.faceCounts, state.anythingCount)
         : computeFoodConditionsProbability(dice, state.diceCount, state.conditions);
 
     const card = document.createElement('section');
@@ -126,15 +134,6 @@ export function renderWatoContent(pageContent: HTMLElement): void {
     const dice = getDice(state.diceKey);
     const availableFoods = getAvailableFoods(dice);
 
-    const heading = document.createElement('h3');
-    heading.textContent = 'What are the odds?';
-    controlsCard.appendChild(heading);
-
-    const intro = document.createElement('p');
-    intro.className = 'bird-key-details';
-    intro.textContent = 'Compute exact single-roll probabilities for custom dice faces or combined food conditions.';
-    controlsCard.appendChild(intro);
-
     // Top row: Dice Set & Number of Dice
     const topGrid = document.createElement('div');
     topGrid.className = 'form-grid';
@@ -158,9 +157,12 @@ export function renderWatoContent(pageContent: HTMLElement): void {
         if (state.diceKey === key) return;
         state.diceKey = key;
         if (key === 'base') {
-          state.conditions = state.conditions.map((c) =>
-            c.food === 'nectar' ? { ...c, food: 'seed' } : c
-          );
+          // Nectar is not a Base-dice food, so drop any nectar conditions and
+          // fall back to a sensible default if every row was removed.
+          state.conditions = state.conditions.filter((c) => c.food !== 'nectar');
+          if (state.conditions.length === 0) {
+            state.conditions = [{ comparator: 'at_least', count: 1, food: 'seed' }];
+          }
         }
         renderControls();
         renderResult();
@@ -188,6 +190,23 @@ export function renderWatoContent(pageContent: HTMLElement): void {
       btn.onclick = () => {
         state.diceCount = n;
         state.faceCounts = state.faceCounts.map((c) => Math.min(c, n));
+        state.anythingCount = Math.min(state.anythingCount, n);
+
+        // Remove any overflow from exact-face assignments, preferring to keep
+        // the specifically named faces and trimming the wildcard dice first.
+        let overflow = state.faceCounts.reduce((sum, c) => sum + c, 0) + state.anythingCount - n;
+        if (overflow > 0) {
+          const fromAnything = Math.min(state.anythingCount, overflow);
+          state.anythingCount -= fromAnything;
+          overflow -= fromAnything;
+
+          for (let i = state.faceCounts.length - 1; i >= 0 && overflow > 0; i -= 1) {
+            const take = Math.min(state.faceCounts[i], overflow);
+            state.faceCounts[i] -= take;
+            overflow -= take;
+          }
+        }
+
         state.conditions = state.conditions.map((c) => ({
           ...c,
           count: Math.min(c.count, n),
@@ -233,7 +252,8 @@ export function renderWatoContent(pageContent: HTMLElement): void {
 
     // Mode-specific inputs
     if (state.queryMode === 'exact-faces') {
-      const totalAssigned = state.faceCounts.reduce((s, c) => s + c, 0);
+      const totalAssigned =
+        state.faceCounts.reduce((sum, count) => sum + count, 0) + state.anythingCount;
       const status = document.createElement('div');
       status.className = `wato-face-status${totalAssigned === state.diceCount ? ' is-valid' : ' is-invalid'}`;
       const diff = state.diceCount - totalAssigned;
@@ -280,7 +300,7 @@ export function renderWatoContent(pageContent: HTMLElement): void {
         incBtn.type = 'button';
         incBtn.className = 'stepper-btn';
         incBtn.textContent = '+';
-        incBtn.disabled = state.faceCounts[idx] >= state.diceCount;
+        incBtn.disabled = state.faceCounts[idx] >= state.diceCount || totalAssigned >= state.diceCount;
         incBtn.onclick = () => {
           state.faceCounts[idx] = Math.min(state.diceCount, state.faceCounts[idx] + 1);
           renderControls();
@@ -295,6 +315,51 @@ export function renderWatoContent(pageContent: HTMLElement): void {
       });
 
       controlsCard.appendChild(faceGrid);
+
+      const anythingRow = document.createElement('div');
+      anythingRow.className = 'wato-face-row wato-anything-row';
+
+      const anythingName = document.createElement('span');
+      anythingName.className = 'wato-face-name';
+      anythingName.textContent = 'Anything';
+      anythingName.title = 'Dice that may show any face.';
+      anythingRow.appendChild(anythingName);
+
+      const anythingStepper = document.createElement('div');
+      anythingStepper.className = 'stepper';
+
+      const anythingDec = document.createElement('button');
+      anythingDec.type = 'button';
+      anythingDec.className = 'stepper-btn';
+      anythingDec.textContent = '−';
+      anythingDec.disabled = state.anythingCount <= 0;
+      anythingDec.onclick = () => {
+        state.anythingCount = Math.max(0, state.anythingCount - 1);
+        renderControls();
+        renderResult();
+      };
+
+      const anythingValue = document.createElement('span');
+      anythingValue.className = 'stepper-value';
+      anythingValue.textContent = String(state.anythingCount);
+
+      const anythingInc = document.createElement('button');
+      anythingInc.type = 'button';
+      anythingInc.className = 'stepper-btn';
+      anythingInc.textContent = '+';
+      anythingInc.disabled =
+        state.anythingCount >= state.diceCount || totalAssigned >= state.diceCount;
+      anythingInc.onclick = () => {
+        state.anythingCount = Math.min(state.diceCount, state.anythingCount + 1);
+        renderControls();
+        renderResult();
+      };
+
+      anythingStepper.appendChild(anythingDec);
+      anythingStepper.appendChild(anythingValue);
+      anythingStepper.appendChild(anythingInc);
+      anythingRow.appendChild(anythingStepper);
+      faceGrid.appendChild(anythingRow);
     } else {
       const condList = document.createElement('div');
       condList.className = 'wato-conditions-list';

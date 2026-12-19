@@ -6,6 +6,7 @@ import { buildByoBirdConfig, type ByoState } from '@/render/renderByo';
 function makeBaseByoState(overrides: Partial<ByoState> = {}): ByoState {
   return {
     name: 'Custom Bird Power',
+    wingsearchId: 0,
     diceKey: 'base',
     computeMode: 'roll-any-x-dice',
     targets: ['seed'],
