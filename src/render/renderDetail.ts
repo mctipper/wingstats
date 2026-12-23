@@ -1,36 +1,13 @@
 import type { AppState, BirdConfig, Food, ComputeResult, TableRow } from '@/types';
-import { formatPercent, camelCaseDisplay } from '@/utils';
+import { buildKeyDetails, buildTargetDetails } from '@/view/birdDetails';
+import { buildRowsForResult } from '@/view/birdRows';
+import { buildCrossSectionRows } from '@/view/crossSectionRows';
+import { camelCaseDisplay } from '@/utils';
 import { ProbabilityHelper } from '@/compute/probabilityHelper';
 import { createTooltipBtn } from '@/render/tooltip';
 
 const EV_TOOLTIP = "The 'Expected Value' a player can statistically expect per activation, based on probability and the value of success";
 const OVERALL_PROB_TOOLTIP = "The probability of any success outcome";
-
-function markOverall(row: string[]): TableRow {
-  const r = row as TableRow;
-  r._isOverall = true;
-  return r;
-}
-
-function buildTargetDetails(bird: BirdConfig): string {
-  const targets = bird.target.split(',').map((target) => (target.toUpperCase())).join(', ');
-  if (bird.computeMode !== 'unique-foods' && bird.computeMode !== 'unique-faces') {
-    return `Target${bird.target.includes(',') ? 's' : ''}: ${targets}`;
-  }
-  return '';
-}
-
-function buildKeyDetails(bird: BirdConfig): string {
-  const details: string[] = [];
-
-  if (bird.computeMode === 'push-your-luck' || (bird.computeMode === 'roll-any-x-dice' && !bird.iterateDice)) details.push(`Dice: ${bird.diceCount}`);
-  if (bird.computeMode === 'match-x-within-y') details.push(`Match: ${bird.matchTarget}`);
-  if (bird.rolls && bird.rolls > 1) details.push(`Rolls: ${bird.rolls}`);
-  if (bird.sumAcrossRolls) details.push(`Sum Across Rolls`);
-  if (bird.oppositeTarget) details.push('Targetting Opposite');
-
-  return details.join(' • ');
-}
 
 function createTable(
   headers: string[],
@@ -134,8 +111,13 @@ function appendCrossSection(container: HTMLElement, bird: BirdConfig, result: Co
   const [firstTarget, secondTarget] = targets;
   const firstLabel = firstTarget.toUpperCase();
   const secondLabel = secondTarget.toUpperCase();
-  const n = result.diceCount;
-  const dp = ProbabilityHelper.computeJointDistribution(result.diceType, firstTarget as Food, secondTarget as Food, n, bird);
+  const dp = ProbabilityHelper.computeJointDistribution(
+    result.diceType,
+    firstTarget as Food,
+    secondTarget as Food,
+    result.diceCount,
+    bird
+  );
 
   const crossDiv = document.createElement('div');
   crossDiv.className = 'cross-section';
@@ -148,36 +130,7 @@ function appendCrossSection(container: HTMLElement, bird: BirdConfig, result: Co
   const body = document.createElement('div');
   body.style.display = 'none';
 
-  // joint distribution rows
-  const jointRows: Array<[string, string, string]> = [];
-  for (let i = 0; i <= n; i += 1) {
-    for (let j = 0; j <= n; j += 1) {
-      if (i + j > n) continue;
-      const prob = dp[i][j] || 0;
-      if (prob < 0.00005) continue;
-      jointRows.push([`${i} ${firstLabel}`, `${j} ${secondLabel}`, formatPercent(prob)]);
-    }
-  }
-
-  // Marginal A: P(A=i)
-  const marginalA: Array<[string, string]> = [];
-  for (let i = 0; i <= n; i += 1) {
-    let prob = 0;
-    for (let j = 0; j <= n - i; j += 1) {
-      prob += dp[i][j] || 0;
-    }
-    if (prob >= 0.00005) marginalA.push([`${i} ${firstLabel}`, formatPercent(prob)]);
-  }
-
-  // Marginal B: P(B=j)
-  const marginalB: Array<[string, string]> = [];
-  for (let j = 0; j <= n; j += 1) {
-    let prob = 0;
-    for (let i = 0; i <= n - j; i += 1) {
-      prob += dp[i][j] || 0;
-    }
-    if (prob >= 0.00005) marginalB.push([`${j} ${secondLabel}`, formatPercent(prob)]);
-  }
+  const { jointRows, marginalA, marginalB } = buildCrossSectionRows(dp, firstLabel, secondLabel);
 
   // "joint" table, normalised
   const jointTitle = document.createElement('div');
@@ -231,53 +184,6 @@ function appendCrossSection(container: HTMLElement, bird: BirdConfig, result: Co
 
   crossDiv.appendChild(body);
   container.appendChild(crossDiv);
-}
-
-function buildRowsForResult(bird: BirdConfig, result: ComputeResult, index: number): Array<Array<string>> {
-  const rows: Array<Array<string>> = [];
-
-  switch (bird.computeMode) {
-    case 'match-x-within-y': {
-      const stepNumber = result.stepNumber ?? index + 1;
-      rows.push(markOverall([`After ${stepNumber} Roll${stepNumber === 1 ? '' : 's'}`, formatPercent(result.successProb), bird.forceDisplayEV ? result.expectedValue.toFixed(4) : '—']));
-      break;
-    }
-    case 'push-your-luck': {
-      const stopAfter = result.stepNumber ?? index + 1;
-      rows.push(markOverall([`Stop after ${stopAfter} Roll${stopAfter === 1 ? '' : 's'}`, formatPercent(result.successProb), result.expectedValue.toFixed(4)]));
-      break;
-    }
-    case 'unique-foods':
-    case 'unique-faces': {
-      rows.push(markOverall(['Overall', formatPercent(result.successProb), result.expectedValue.toFixed(4)]));
-      if (result.distribution?.length) {
-        for (let count = 1; count < result.distribution.length; count += 1) {
-          const prob = result.distribution[count] || 0;
-          if (!prob) continue;
-          rows.push([`${count} unique`, formatPercent(prob), '']);
-        }
-      }
-      break;
-    }
-    default: {
-      if (bird.mode === 'single' && bird.iterateDice) {
-        const ev = result.expectedValue || 0;
-        const prob = result.successProb || 0;
-        rows.push([`${result.diceCount} di${result.diceCount === 1 ? '' : 'c'}e`, formatPercent(prob), ev.toFixed(4)]);
-      } else if (bird.mode === 'multiple' && result.distribution?.length > 0) {
-        rows.push(markOverall(['Overall', formatPercent(result.successProb), result.expectedValue.toFixed(4)]));
-        for (let count = 0; count < result.distribution.length; count += 1) {
-          const prob = result.distribution[count] || 0;
-          if (!prob) continue;
-          rows.push([`${count} gain`, formatPercent(prob), '']);
-        }
-      } else {
-        rows.push(markOverall(['Overall', formatPercent(result.successProb), result.expectedValue.toFixed(4)]));
-      }
-    }
-  }
-
-  return rows;
 }
 
 function renderTable(

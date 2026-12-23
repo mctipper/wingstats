@@ -4,48 +4,15 @@ import { formatPercent, camelCaseDisplay } from '@/utils';
 import {
   computeExactFacesProbability,
   computeFoodConditionsProbability,
-  formatFaceLabel,
   getAvailableFoods,
   type FoodComparator,
-  type FoodCondition,
 } from '@/compute/watoHelper';
-
-type WatoMode = 'exact-faces' | 'food-conditions';
-
-interface WatoState {
-  diceKey: 'base' | 'oceania';
-  diceCount: number;
-  queryMode: WatoMode;
-  faceCounts: number[];
-  anythingCount: number;
-  conditions: FoodCondition[];
-}
+import { resizeWatoSelection } from '@/view/watoSelection';
+import type { WatoState } from '@/view/watoState';
+import { buildQuerySummary } from '@/view/watoSummary';
 
 function getDice(diceKey: 'base' | 'oceania'): Dice {
   return diceKey === 'oceania' ? oceaniaExpansionDice : baseGameDice;
-}
-
-function buildQuerySummary(state: WatoState, dice: Dice): string {
-  const diceLabel = `${dice.name ?? state.diceKey} dice`;
-  const countLabel = `${state.diceCount} di${state.diceCount === 1 ? 'e' : 'ce'}`;
-
-  if (state.queryMode === 'exact-faces') {
-    const parts = dice.faces
-      .map((face, i) => (state.faceCounts[i] > 0 ? `${state.faceCounts[i]}× ${formatFaceLabel(face)}` : null))
-      .filter((x): x is string => x !== null);
-
-    if (state.anythingCount > 0) {
-      parts.push(`${state.anythingCount}× anything`);
-    }
-
-    return `${diceLabel} • ${countLabel} • ${parts.length > 0 ? parts.join(', ') : 'No faces assigned'}`;
-  }
-
-  const condParts = state.conditions.map((c) => {
-    const cmp = c.comparator === 'at_least' ? 'at least' : 'exactly';
-    return `${cmp} ${c.count} ${c.food}`;
-  });
-  return `${diceLabel} • ${countLabel} • ${condParts.join(' AND ')}`;
 }
 
 /** Renders the WATO query form and its single-roll probability result card. */
@@ -188,29 +155,7 @@ export function renderWatoContent(pageContent: HTMLElement): void {
       btn.className = `segmented-btn${state.diceCount === n ? ' is-active' : ''}`;
       btn.textContent = String(n);
       btn.onclick = () => {
-        state.diceCount = n;
-        state.faceCounts = state.faceCounts.map((c) => Math.min(c, n));
-        state.anythingCount = Math.min(state.anythingCount, n);
-
-        // Remove any overflow from exact-face assignments, preferring to keep
-        // the specifically named faces and trimming the wildcard dice first.
-        let overflow = state.faceCounts.reduce((sum, c) => sum + c, 0) + state.anythingCount - n;
-        if (overflow > 0) {
-          const fromAnything = Math.min(state.anythingCount, overflow);
-          state.anythingCount -= fromAnything;
-          overflow -= fromAnything;
-
-          for (let i = state.faceCounts.length - 1; i >= 0 && overflow > 0; i -= 1) {
-            const take = Math.min(state.faceCounts[i], overflow);
-            state.faceCounts[i] -= take;
-            overflow -= take;
-          }
-        }
-
-        state.conditions = state.conditions.map((c) => ({
-          ...c,
-          count: Math.min(c.count, n),
-        }));
+        Object.assign(state, resizeWatoSelection(state, n));
         renderControls();
         renderResult();
       };
