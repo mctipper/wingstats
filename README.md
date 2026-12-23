@@ -32,6 +32,15 @@ Simple client-side app to compute probabilities and expected values for Wingspan
 
 - Update GitHub Actions to correct Node version
 
+# 1.1.2
+
+- WATO food conditions limited to one per food, removing duplicate and redundant conditions
+- Removed the AND tags between WATO conditions
+- BYO/WATO layout tweaking
+- BYO match target always shown, but only editable for 'Match X within Y rolls'
+- BYO tooltips for success counting, match target and iterating dice or rolls
+- Log the running version to the browser console
+
 ## TODO
 
 - Separate "Wingstats" page for 'drawing cards' probabilities, e.g. wingspan < 100cm or reset the birdtray for platform/star bird etc...  

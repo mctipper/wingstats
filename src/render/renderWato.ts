@@ -7,6 +7,12 @@ import {
   getAvailableFoods,
   type FoodComparator,
 } from '@/compute/watoHelper';
+import {
+  addCondition,
+  changeComparator,
+  getMinConditionCount,
+  getUnusedFoods,
+} from '@/view/watoConditions';
 import { resizeWatoSelection } from '@/view/watoSelection';
 import type { WatoState } from '@/view/watoState';
 import { buildQuerySummary } from '@/view/watoSummary';
@@ -30,38 +36,41 @@ export function renderWatoContent(pageContent: HTMLElement): void {
   wrapper.className = 'subpage-container';
   pageContent.appendChild(wrapper);
 
-  const controlsCard = document.createElement('section');
-  controlsCard.className = 'bird-section form-card';
-  wrapper.appendChild(controlsCard);
+  // One card holds both panels, so the odds stay in view beside the options.
+  const layoutCard = document.createElement('section');
+  layoutCard.className = 'bird-section wato-layout';
+  wrapper.appendChild(layoutCard);
 
-  const resultContainer = document.createElement('div');
-  wrapper.appendChild(resultContainer);
+  const controlsPanel = document.createElement('div');
+  controlsPanel.className = 'form-card';
+  layoutCard.appendChild(controlsPanel);
+
+  const resultPanel = document.createElement('div');
+  resultPanel.className = 'wato-result-panel';
+  layoutCard.appendChild(resultPanel);
 
   const renderResult = () => {
-    resultContainer.innerHTML = '';
+    resultPanel.innerHTML = '';
     const dice = getDice(state.diceKey);
     const result =
       state.queryMode === 'exact-faces'
         ? computeExactFacesProbability(dice, state.diceCount, state.faceCounts, state.anythingCount)
         : computeFoodConditionsProbability(dice, state.diceCount, state.conditions);
 
-    const card = document.createElement('section');
-    card.className = 'bird-section wato-result-card';
-
     const title = document.createElement('h3');
     title.textContent = 'Single-Roll Odds';
-    card.appendChild(title);
+    resultPanel.appendChild(title);
 
     const summary = document.createElement('div');
     summary.className = 'bird-key-details';
     summary.textContent = buildQuerySummary(state, dice);
-    card.appendChild(summary);
+    resultPanel.appendChild(summary);
 
     if (!result.valid) {
       const err = document.createElement('p');
       err.className = 'wato-validation-msg';
       err.textContent = result.error ?? 'Invalid query.';
-      card.appendChild(err);
+      resultPanel.appendChild(err);
     } else {
       const metrics = document.createElement('div');
       metrics.className = 'wato-metrics';
@@ -90,20 +99,14 @@ export function renderWatoContent(pageContent: HTMLElement): void {
 
       metrics.appendChild(probBox);
       metrics.appendChild(oddsBox);
-      card.appendChild(metrics);
+      resultPanel.appendChild(metrics);
     }
-
-    resultContainer.appendChild(card);
   };
 
   const renderControls = () => {
-    controlsCard.innerHTML = '';
+    controlsPanel.innerHTML = '';
     const dice = getDice(state.diceKey);
     const availableFoods = getAvailableFoods(dice);
-
-    // Top row: Dice Set & Number of Dice
-    const topGrid = document.createElement('div');
-    topGrid.className = 'form-grid';
 
     // Dice Set
     const diceGroup = document.createElement('div');
@@ -137,7 +140,7 @@ export function renderWatoContent(pageContent: HTMLElement): void {
       diceToggle.appendChild(btn);
     });
     diceGroup.appendChild(diceToggle);
-    topGrid.appendChild(diceGroup);
+    controlsPanel.appendChild(diceGroup);
 
     // Number of Dice
     const countGroup = document.createElement('div');
@@ -162,8 +165,7 @@ export function renderWatoContent(pageContent: HTMLElement): void {
       countToggle.appendChild(btn);
     }
     countGroup.appendChild(countToggle);
-    topGrid.appendChild(countGroup);
-    controlsCard.appendChild(topGrid);
+    controlsPanel.appendChild(countGroup);
 
     // Query Mode tabs
     const modeField = document.createElement('div');
@@ -193,7 +195,7 @@ export function renderWatoContent(pageContent: HTMLElement): void {
       modeTabs.appendChild(btn);
     });
     modeField.appendChild(modeTabs);
-    controlsCard.appendChild(modeField);
+    controlsPanel.appendChild(modeField);
 
     // Mode-specific inputs
     if (state.queryMode === 'exact-faces') {
@@ -209,7 +211,7 @@ export function renderWatoContent(pageContent: HTMLElement): void {
       } else {
         status.textContent = `Assigned: ${totalAssigned} / ${state.diceCount} dice (${Math.abs(diff)} over)`;
       }
-      controlsCard.appendChild(status);
+      controlsPanel.appendChild(status);
 
       const faceGrid = document.createElement('div');
       faceGrid.className = 'wato-face-grid';
@@ -259,7 +261,7 @@ export function renderWatoContent(pageContent: HTMLElement): void {
         faceGrid.appendChild(row);
       });
 
-      controlsCard.appendChild(faceGrid);
+      controlsPanel.appendChild(faceGrid);
 
       const anythingRow = document.createElement('div');
       anythingRow.className = 'wato-face-row wato-anything-row';
@@ -309,20 +311,11 @@ export function renderWatoContent(pageContent: HTMLElement): void {
       const condList = document.createElement('div');
       condList.className = 'wato-conditions-list';
 
+      const unusedFoods = getUnusedFoods(state.conditions, availableFoods);
+
       state.conditions.forEach((cond, idx) => {
-        const row = document.createElement('div');
-        row.className = 'wato-condition-row';
-
-        if (idx > 0) {
-          const andTag = document.createElement('span');
-          andTag.className = 'wato-and-tag';
-          andTag.textContent = 'AND';
-          row.appendChild(andTag);
-        }
-
         const rowControls = document.createElement('div');
         rowControls.className = 'wato-condition-controls';
-        row.appendChild(rowControls);
 
         const cmpSelect = document.createElement('select');
         cmpSelect.className = 'form-select';
@@ -339,14 +332,16 @@ export function renderWatoContent(pageContent: HTMLElement): void {
           cmpSelect.appendChild(option);
         });
         cmpSelect.onchange = () => {
-          cond.comparator = cmpSelect.value as FoodComparator;
+          state.conditions[idx] = changeComparator(cond, cmpSelect.value as FoodComparator);
+          // The comparator decides which counts are offered.
+          renderControls();
           renderResult();
         };
         rowControls.appendChild(cmpSelect);
 
         const countSelect = document.createElement('select');
         countSelect.className = 'form-select form-select--narrow';
-        for (let k = 0; k <= state.diceCount; k += 1) {
+        for (let k = getMinConditionCount(cond.comparator); k <= state.diceCount; k += 1) {
           const option = document.createElement('option');
           option.value = String(k);
           option.textContent = String(k);
@@ -366,10 +361,16 @@ export function renderWatoContent(pageContent: HTMLElement): void {
           option.value = food;
           option.textContent = camelCaseDisplay(food);
           option.selected = cond.food === food;
+          if (cond.food !== food && !unusedFoods.includes(food)) {
+            option.disabled = true;
+            option.title = 'Already used by another condition.';
+          }
           foodSelect.appendChild(option);
         });
         foodSelect.onchange = () => {
           cond.food = foodSelect.value as Food;
+          // Refresh the other rows so the swapped foods lock and unlock.
+          renderControls();
           renderResult();
         };
         rowControls.appendChild(foodSelect);
@@ -388,21 +389,25 @@ export function renderWatoContent(pageContent: HTMLElement): void {
         };
         rowControls.appendChild(removeBtn);
 
-        condList.appendChild(row);
+        condList.appendChild(rowControls);
       });
 
-      controlsCard.appendChild(condList);
+      controlsPanel.appendChild(condList);
 
       const addBtn = document.createElement('button');
       addBtn.type = 'button';
       addBtn.className = 'secondary-btn';
       addBtn.textContent = '+ Add Condition';
+      addBtn.disabled = unusedFoods.length === 0;
+      if (addBtn.disabled) {
+        addBtn.title = 'Every food already has a condition.';
+      }
       addBtn.onclick = () => {
-        state.conditions.push({ comparator: 'at_least', count: 1, food: 'seed' });
+        state.conditions = addCondition(state.conditions, availableFoods);
         renderControls();
         renderResult();
       };
-      controlsCard.appendChild(addBtn);
+      controlsPanel.appendChild(addBtn);
     }
   };
 

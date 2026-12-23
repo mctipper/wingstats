@@ -4,7 +4,7 @@ import { computeBird } from '@/compute/computeHelper';
 import { renderBirdCard } from '@/render/renderDetail';
 import { createTooltipBtn } from '@/render/tooltip';
 import { camelCaseDisplay } from '@/utils';
-import { showsMatchTarget } from '@/view/byoFields';
+import { resolveMatchTarget } from '@/view/byoFields';
 import { getModifierLock, type ModifierKey } from '@/view/byoModifierRules';
 
 export interface ByoState {
@@ -27,11 +27,11 @@ export interface ByoState {
 }
 
 const COMPUTE_MODES: Array<{ value: ComputeMode; label: string }> = [
+  { value: 'reset-the-birdfeeder', label: 'Reset the birdfeeder' },
   { value: 'roll-dice-not-in-the-birdfeeder', label: 'Roll dice not in the birdfeeder' },
   { value: 'roll-any-x-dice', label: 'Roll any X dice' },
   { value: 'push-your-luck', label: 'Push your luck' },
   { value: 'match-x-within-y', label: 'Match X within Y rolls' },
-  { value: 'reset-the-birdfeeder', label: 'Reset the birdfeeder' },
   { value: 'unique-foods', label: 'Unique foods' },
   { value: 'unique-faces', label: 'Unique faces' },
 ];
@@ -64,6 +64,18 @@ const MODIFIERS: Array<{ key: ModifierKey; label: string; description: string }>
   },
 ];
 
+/** Help text for the form fields whose effect is not obvious from their label. */
+const FIELD_TOOLTIPS = {
+  successCounting:
+    'Single success scores once, however many dice match. Multiple successes scores every matching die.',
+  iterateDice:
+    'Shows a separate result for each number of dice, from 1 up to the number selected. Cannot be combined with iterating rolls.',
+  iterateRolls:
+    'Shows a separate result for each number of rolls, from 1 up to the number selected. Cannot be combined with iterating dice.',
+  matchTarget:
+    'How many matching dice are needed to succeed, counted across all rolls. Only editable for Match X within Y rolls.',
+} as const;
+
 /** Returns true for compute modes that ignore the `target` property. */
 function isUniqueMode(mode: ComputeMode): boolean {
   return mode === 'unique-foods' || mode === 'unique-faces';
@@ -76,6 +88,7 @@ export interface PowerCapabilities {
   rolls: boolean;
   iterateDice: boolean;
   iterateRolls: boolean;
+  /** Whether the match target can be edited; it is shown for every non-unique power. */
   matchTarget: boolean;
   oppositeTarget: boolean;
   sumAcrossRolls: boolean;
@@ -124,7 +137,7 @@ export function getPowerCapabilities(mode: ComputeMode): PowerCapabilities {
     rolls: true,
     iterateDice: mode === 'roll-any-x-dice' || mode === 'roll-dice-not-in-the-birdfeeder',
     iterateRolls: true,
-    matchTarget: true,
+    matchTarget: false,
     oppositeTarget: true,
     sumAcrossRolls: true,
     withholdSuccess: true,
@@ -180,6 +193,9 @@ export function normalizeState(state: ByoState): void {
     if (lock) state[key] = lock.value;
   }
 
+  // Depends on the modifiers above, so it must follow them.
+  state.matchTarget = resolveMatchTarget(state);
+
   if (state.diceKey === 'base') {
     state.targets = state.targets.filter((food) => food !== 'nectar');
   }
@@ -191,13 +207,15 @@ export function normalizeState(state: ByoState): void {
 
 /**
  * Switches power type. A modifier the old type forced on is released first, so
- * it does not linger as if the user had ticked it.
+ * it does not linger as if the user had ticked it. The match target is likewise
+ * reset for powers that cannot edit it.
  */
 export function changeComputeMode(state: ByoState, computeMode: ComputeMode): void {
   for (const { key } of MODIFIERS) {
     if (getModifierLock(key, state)?.value) state[key] = false;
   }
   state.computeMode = computeMode;
+  if (!getPowerCapabilities(computeMode).matchTarget) state.matchTarget = 1;
   normalizeState(state);
 }
 
@@ -395,14 +413,15 @@ export function groupLoadEntries(entries: ComboboxEntry[]): ComboboxGroup[] {
 /*
 Builds a typable combobox. Birds are grouped under disabled power-type options,
 in the same order as the Power Type dropdown, with saved custom birds prefixed
-by "+ ".
+by "+ ". Returns the input so the caller can clear a stale loaded name.
 */
 function buildLoadCombobox(
   container: HTMLElement,
   savedBirds: BirdConfig[],
   catalogBirds: BirdConfig[],
+  loadedName: string,
   onSelect: (bird: BirdConfig, saved: boolean) => void
-): void {
+): HTMLInputElement {
   const entries: ComboboxEntry[] = buildLoadEntries(savedBirds, catalogBirds);
 
   const field = document.createElement('div');
@@ -411,7 +430,7 @@ function buildLoadCombobox(
   const label = document.createElement('label');
   label.className = 'form-label';
   label.htmlFor = 'byo-load-bird';
-  label.textContent = 'Load existing bird power (optional)';
+  label.textContent = 'Load an existing bird power';
   field.appendChild(label);
 
   const wrapper = document.createElement('div');
@@ -423,6 +442,7 @@ function buildLoadCombobox(
   input.className = 'form-input';
   input.placeholder = 'Search saved or existing birds...';
   input.autocomplete = 'off';
+  input.value = loadedName;
   wrapper.appendChild(input);
 
   const list = document.createElement('div');
@@ -430,8 +450,12 @@ function buildLoadCombobox(
   list.style.display = 'none';
   wrapper.appendChild(list);
 
+  // A prefilled loaded name is a label, not a search, so it must not narrow the
+  // list until the user types.
+  let query = '';
+
   const getFilteredGroups = (): ComboboxGroup[] =>
-    groupLoadEntries(filterLoadEntries(entries, input.value));
+    groupLoadEntries(filterLoadEntries(entries, query));
 
   const chooseEntry = (entry: ComboboxEntry): void => {
     list.style.display = 'none';
@@ -475,9 +499,16 @@ function buildLoadCombobox(
     list.style.display = 'block';
   };
 
-  input.addEventListener('focus', showList);
+  input.addEventListener('focus', () => {
+    // Select the loaded name so typing replaces it with a fresh search.
+    input.select();
+    showList();
+  });
   input.addEventListener('click', showList);
-  input.addEventListener('input', showList);
+  input.addEventListener('input', () => {
+    query = input.value;
+    showList();
+  });
   input.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
       list.style.display = 'none';
@@ -501,6 +532,27 @@ function buildLoadCombobox(
 
   field.appendChild(wrapper);
   container.appendChild(field);
+  return input;
+}
+
+/**
+ * Pairs a field label with its help button. The button sits beside the label,
+ * not inside it, so clicking the label text does not open the tooltip.
+ */
+function buildLabelWithTooltip(label: HTMLLabelElement, tooltip: string): HTMLElement {
+  const row = document.createElement('div');
+  row.className = 'form-label-row';
+  row.appendChild(label);
+  row.appendChild(createTooltipBtn(tooltip, true));
+  return row;
+}
+
+/** Builds the divider separating the load box from the manual configuration. */
+function buildOrDivider(): HTMLElement {
+  const divider = document.createElement('div');
+  divider.className = 'or-divider';
+  divider.textContent = 'or build your own';
+  return divider;
 }
 
 /** Renders the BYO form and its live bird-card output into the page content. */
@@ -509,7 +561,7 @@ export function renderByoContent(pageContent: HTMLElement, birds: BirdConfig[] =
     name: '',
     wingsearchId: 0,
     diceKey: 'base',
-    computeMode: 'roll-any-x-dice',
+    computeMode: 'reset-the-birdfeeder',
     targets: ['seed'],
     mode: 'single',
     diceCount: 3,
@@ -561,7 +613,8 @@ export function renderByoContent(pageContent: HTMLElement, birds: BirdConfig[] =
     const isUnique = isUniqueMode(state.computeMode);
     const caps = getPowerCapabilities(state.computeMode);
 
-    buildLoadCombobox(formCard, savedBirds, birds, (bird, saved) => {
+    const loadedName = loadedConfig ? state.name : '';
+    const loadInput = buildLoadCombobox(formCard, savedBirds, birds, loadedName, (bird, saved) => {
       loadedConfig = true;
       loadBirdIntoState(state, bird);
       // Saved custom birds never link to the catalog bird search page.
@@ -570,25 +623,11 @@ export function renderByoContent(pageContent: HTMLElement, birds: BirdConfig[] =
       renderOutput();
     });
 
-    // Name & Dice Set row
+    formCard.appendChild(buildOrDivider());
+
+    // Dice Set & Power Type row
     const topGrid = document.createElement('div');
     topGrid.className = 'form-grid';
-
-    const nameField = document.createElement('div');
-    nameField.className = 'form-field';
-    const nameLabel = document.createElement('label');
-    nameLabel.className = 'form-label';
-    nameLabel.htmlFor = 'byo-name';
-    nameLabel.textContent = 'Custom Bird Name';
-    const nameInput = document.createElement('input');
-    nameInput.id = 'byo-name';
-    nameInput.type = 'text';
-    nameInput.className = 'form-input';
-    nameInput.placeholder = 'Enter custom bird name here';
-    nameInput.value = state.name;
-    nameField.appendChild(nameLabel);
-    nameField.appendChild(nameInput);
-    topGrid.appendChild(nameField);
 
     const diceField = document.createElement('div');
     diceField.className = 'form-field';
@@ -616,11 +655,6 @@ export function renderByoContent(pageContent: HTMLElement, birds: BirdConfig[] =
     });
     diceField.appendChild(diceToggle);
     topGrid.appendChild(diceField);
-    formCard.appendChild(topGrid);
-
-    // Power Type & Success Counting row
-    const modeGrid = document.createElement('div');
-    modeGrid.className = 'form-grid';
 
     const powerField = document.createElement('div');
     powerField.className = 'form-field';
@@ -646,14 +680,16 @@ export function renderByoContent(pageContent: HTMLElement, birds: BirdConfig[] =
     };
     powerField.appendChild(powerLabel);
     powerField.appendChild(powerSelect);
-    modeGrid.appendChild(powerField);
+    topGrid.appendChild(powerField);
+    formCard.appendChild(topGrid);
 
+    // Success Counting
     const countingField = document.createElement('div');
     countingField.className = 'form-field';
     const countingLabel = document.createElement('label');
     countingLabel.className = 'form-label';
     countingLabel.textContent = 'Success Counting';
-    countingField.appendChild(countingLabel);
+    countingField.appendChild(buildLabelWithTooltip(countingLabel, FIELD_TOOLTIPS.successCounting));
     const countingToggle = document.createElement('div');
     countingToggle.className = 'segmented-group';
     (
@@ -685,8 +721,7 @@ export function renderByoContent(pageContent: HTMLElement, birds: BirdConfig[] =
       countingToggle.appendChild(btn);
     });
     countingField.appendChild(countingToggle);
-    modeGrid.appendChild(countingField);
-    formCard.appendChild(modeGrid);
+    formCard.appendChild(countingField);
 
     // Target(s)
     if (!isUnique) {
@@ -784,12 +819,12 @@ export function renderByoContent(pageContent: HTMLElement, birds: BirdConfig[] =
       };
       iterDiceLabel.appendChild(iterDiceCb);
       iterDiceLabel.appendChild(document.createTextNode(`Iterate 1–${state.diceCount} dice`));
+      iterDiceLabel.appendChild(createTooltipBtn(FIELD_TOOLTIPS.iterateDice, true));
       diceCountField.appendChild(iterDiceLabel);
     }
     paramsGrid.appendChild(diceCountField);
 
     const showRolls = caps.rolls;
-    const showMatchTarget = showsMatchTarget(state, caps.matchTarget);
 
     if (showRolls) {
       const rollsField = document.createElement('div');
@@ -839,12 +874,13 @@ export function renderByoContent(pageContent: HTMLElement, birds: BirdConfig[] =
         };
         iterRollsLabel.appendChild(iterRollsCb);
         iterRollsLabel.appendChild(document.createTextNode(`Iterate 1–${state.rolls} rolls`));
+        iterRollsLabel.appendChild(createTooltipBtn(FIELD_TOOLTIPS.iterateRolls, true));
         rollsField.appendChild(iterRollsLabel);
       }
       paramsGrid.appendChild(rollsField);
     }
 
-    if (showMatchTarget) {
+    if (!isUnique) {
       const matchField = document.createElement('div');
       matchField.className = 'form-field';
       const matchLabel = document.createElement('label');
@@ -858,6 +894,10 @@ export function renderByoContent(pageContent: HTMLElement, birds: BirdConfig[] =
       matchInput.max = '25';
       matchInput.className = 'form-input form-input--narrow';
       matchInput.value = String(state.matchTarget);
+      matchInput.disabled = !caps.matchTarget;
+      if (matchInput.disabled) {
+        matchInput.title = 'Match target can only be edited for Match X within Y rolls.';
+      }
       matchInput.oninput = () => {
         const parsed = parseInt(matchInput.value, 10);
         if (!Number.isNaN(parsed) && parsed >= 1) {
@@ -865,19 +905,20 @@ export function renderByoContent(pageContent: HTMLElement, birds: BirdConfig[] =
           state.matchTarget = parsed;
           if (nameCleared) {
             nameInput.value = '';
+            loadInput.value = '';
             refreshSaveControls();
           }
           renderOutput();
         }
       };
-      matchField.appendChild(matchLabel);
+      matchField.appendChild(buildLabelWithTooltip(matchLabel, FIELD_TOOLTIPS.matchTarget));
       matchField.appendChild(matchInput);
       paramsGrid.appendChild(matchField);
     }
 
     formCard.appendChild(paramsGrid);
 
-    // Advanced Modifiers + saved configuration controls
+    // Advanced Modifiers
     const advField = document.createElement('div');
     advField.className = 'form-field';
     const advLabel = document.createElement('label');
@@ -918,6 +959,24 @@ export function renderByoContent(pageContent: HTMLElement, birds: BirdConfig[] =
     });
 
     advField.appendChild(advGrid);
+    formCard.appendChild(advField);
+
+    // Save as custom bird
+    const saveSection = document.createElement('div');
+    saveSection.className = 'form-field save-section';
+
+    const nameLabel = document.createElement('label');
+    nameLabel.className = 'form-label';
+    nameLabel.htmlFor = 'byo-name';
+    nameLabel.textContent = 'Save as custom bird';
+    const nameInput = document.createElement('input');
+    nameInput.id = 'byo-name';
+    nameInput.type = 'text';
+    nameInput.className = 'form-input';
+    nameInput.placeholder = 'Enter custom bird name here';
+    nameInput.value = state.name;
+    saveSection.appendChild(nameLabel);
+    saveSection.appendChild(nameInput);
 
     const saveRow = document.createElement('div');
     saveRow.className = 'save-row';
@@ -966,6 +1025,7 @@ export function renderByoContent(pageContent: HTMLElement, birds: BirdConfig[] =
       // Naming the loaded configuration is how a user adopts it as their own,
       // so later config edits must not clear the typed name.
       loadedConfig = false;
+      loadInput.value = '';
       state.name = nameInput.value;
       state.wingsearchId = 0;
       refreshSaveControls();
@@ -984,6 +1044,8 @@ export function renderByoContent(pageContent: HTMLElement, birds: BirdConfig[] =
 
     deleteBtn.onclick = () => {
       if (writeSavedBirds(removeNamedBird(savedBirds, state.name))) {
+        // The source bird is gone, so the load box must stop showing it.
+        loadedConfig = false;
         renderControls();
         renderOutput();
       } else {
@@ -995,9 +1057,9 @@ export function renderByoContent(pageContent: HTMLElement, birds: BirdConfig[] =
 
     saveRow.appendChild(saveBtn);
     saveRow.appendChild(deleteBtn);
-    advField.appendChild(saveRow);
-    advField.appendChild(saveHint);
-    formCard.appendChild(advField);
+    saveSection.appendChild(saveRow);
+    saveSection.appendChild(saveHint);
+    formCard.appendChild(saveSection);
   };
 
   renderControls();

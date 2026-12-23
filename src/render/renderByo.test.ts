@@ -309,7 +309,8 @@ describe('BYO loading existing bird powers', () => {
     expect(state.mode).toBe('multiple');
     expect(state.diceCount).toBe(5);
     expect(state.rolls).toBe(3);
-    expect(state.matchTarget).toBe(4);
+    // Ignored by the engine while summing, so not kept as a hidden threshold.
+    expect(state.matchTarget).toBe(1);
     expect(state.iterateRolls).toBe(true);
     expect(state.oppositeTarget).toBe(true);
     expect(state.sumAcrossRolls).toBe(true);

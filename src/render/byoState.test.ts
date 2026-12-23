@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { baseGameDice, oceaniaExpansionDice } from '@/constants/dice';
+import { computeBird } from '@/compute/computeHelper';
+import birdsData from '@/data/birds.json';
 import {
   buildByoBirdConfig,
+  changeComputeMode,
   loadBirdIntoState,
   normalizeState,
   readSavedBirds,
@@ -82,7 +86,7 @@ describe('saved bird storage failures', () => {
 
 describe('normalizeState limits', () => {
   it.each([
-    { input: { diceCount: 9, rolls: 0, matchTarget: 99 }, expected: { diceCount: 5, rolls: 1, matchTarget: 25 } },
+    { input: { computeMode: 'match-x-within-y' as const, diceCount: 9, rolls: 0, matchTarget: 99 }, expected: { diceCount: 5, rolls: 1, matchTarget: 25 } },
     { input: { diceCount: NaN, rolls: 2.6, matchTarget: -1 }, expected: { diceCount: 1, rolls: 3, matchTarget: 1 } },
   ])('clamps $input', ({ input, expected }) => {
     const state = makeState(input);
@@ -126,5 +130,21 @@ describe('form and BirdConfig mapping', () => {
     const state = makeState();
     loadBirdIntoState(state, { ...bird, expansion: ' OCEANIA ', target: 'fish, worm' });
     expect(state).toMatchObject({ targets: ['fish'], diceKey: 'oceania', matchTarget: 1 });
+  });
+});
+
+describe('locked match target', () => {
+  it('does not carry an edited value over to a power that cannot edit it', () => {
+    const state = makeState({ computeMode: 'match-x-within-y', matchTarget: 3 });
+    changeComputeMode(state, 'roll-any-x-dice');
+    expect(state.matchTarget).toBe(1);
+  });
+
+  it.each(birdsData as BirdConfig[])('keeps the odds of $name when loaded', (catalogBird) => {
+    const dice = catalogBird.expansion === 'Oceania' ? oceaniaExpansionDice : baseGameDice;
+    const state = makeState();
+    loadBirdIntoState(state, catalogBird);
+    const odds = (config: BirdConfig): number[] => computeBird(config, dice).map((r) => r.successProb);
+    expect(odds(buildByoBirdConfig(state))).toEqual(odds(catalogBird));
   });
 });
