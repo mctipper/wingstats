@@ -7,6 +7,7 @@ import { hideActiveTooltip } from '@/render/tooltip';
 import { parseRoute } from '@/route/parseRoute';
 import { loadBirds } from '@/loader/birdLoader';
 import { ComputeEngine } from '@/compute/computeEngine';
+import { logAppVersion } from '@/version';
 
 const root = document.getElementById('app') as HTMLElement;
 const state: AppState = {
@@ -63,4 +64,6 @@ async function init() {
   window.addEventListener('hashchange', handleRouteChange);
 }
 
+// Logged before init so the version is visible even if loading fails.
+logAppVersion();
 init().catch(console.error);
