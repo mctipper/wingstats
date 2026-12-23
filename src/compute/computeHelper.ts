@@ -7,6 +7,25 @@ interface StandardForDiceCountOptions {
   rollsOverride?: number;
 }
 
+/**
+ * Per-die chance of scoring towards a match target: with `oppositeTarget` it is
+ * the non-selected foods that are being matched.
+ */
+function countedProbability(bird: BirdConfig, targetProb: number): number {
+  return bird.oppositeTarget ? 1 - targetProb : targetProb;
+}
+
+/**
+ * Chance that a full pool shows one identical face that does not count, which is
+ * what permits a reroll. Zero when the bird has no reroll.
+ */
+function rerollMassFor(bird: BirdConfig, diceType: Dice, diceCount: number, countedProb: number): number {
+  if (!bird.reroll) return 0;
+  const faces = diceType.faces.length;
+  const uncountedFaces = Math.round((1 - countedProb) * faces);
+  return uncountedFaces * Math.pow(1 / faces, diceCount);
+}
+
 function standardForDiceCount(
   bird: BirdConfig,
   diceType: Dice,
@@ -20,14 +39,25 @@ function standardForDiceCount(
   const opposite = !!bird.oppositeTarget;
   const mode = bird.mode;
 
+  // Judged on the bird rather than the override, so every iterated row (roll 1
+  // included) is computed the same way.
+  const multiRollPower = (bird.rolls ?? 1) > 1;
+  const goal = bird.matchTarget ?? 0;
+
   // when wanting to sum up all the success across rolls (independent rolls)
-  if (bird.sumAcrossRolls && rolls > 1) {
-    const dist = ProbabilityHelper.cumulativeSuccessDistribution(diceCount, rolls, p, !!bird.withholdSuccess);
-    let successProb = 0;
-    if (opposite) {
-      successProb = dist[0] ?? 0;
-    } else {
-      for (let k = 1; k < dist.length; k++) successProb += dist[k];
+  if (bird.sumAcrossRolls && multiRollPower) {
+    const counted = countedProbability(bird, p);
+    const rerollMass = rerollMassFor(bird, diceType, diceCount, counted);
+    const withhold = !!bird.withholdSuccess;
+    const dist = ProbabilityHelper.cumulativeSuccessDistribution(diceCount, rolls, counted, withhold, rerollMass);
+
+    let successProb = 1 - dist[0];
+    // A single opposite success means no selected food ever shows, matching the
+    // single-roll case: every die of every roll counts. Withholding empties the
+    // pool after one such roll.
+    if (opposite && mode === 'single') {
+      const allCounted = ProbabilityHelper.rerolledDistribution(diceCount, counted, rerollMass)[diceCount];
+      successProb = Math.pow(allCounted, withhold ? 1 : rolls);
     }
     const expectedValue = dist.reduce((s, prob, i) => s + i * prob, 0);
     return {
@@ -37,18 +67,25 @@ function standardForDiceCount(
       failureProb: 1 - successProb,
       successProb,
       expectedValue,
-      rerollApplied: false,
-      rerollProbability: 0,
+      rerollApplied: rerollMass > 0,
+      rerollProbability: rerollMass,
     };
   }
 
-  // > 1 roll with matchTarget threshold (no sumAcrossRolls flags)
-  if (bird.matchTarget && bird.matchTarget > 0 && rolls > 1) {
-    const goal = bird.matchTarget;
-    const dist = ProbabilityHelper.cumulativeSuccessDistribution(diceCount, rolls, p, !!bird.withholdSuccess);
+  // matchTarget is a threshold, on one roll or many. When summing it is only the
+  // maximum score, so it never applies there. A single roll needing one hit is
+  // left to the base case, which also reports the gain distribution; except an
+  // opposite single success, where the base case would mean "no target at all".
+  const oppositeSingle = opposite && mode === 'single';
+  if (!bird.sumAcrossRolls && goal > 0 && (multiRollPower || goal > 1 || oppositeSingle)) {
+    const counted = countedProbability(bird, p);
+    const rerollMass = rerollMassFor(bird, diceType, diceCount, counted);
+    const dist = ProbabilityHelper.cumulativeSuccessDistribution(diceCount, rolls, counted, !!bird.withholdSuccess, rerollMass);
     let successProb = 0;
     for (let k = goal; k < dist.length; k++) successProb += dist[k];
-    const expectedValue = goal * successProb;
+    // With an opposite target the goal counts dice, not points earned, so a
+    // single success is still worth one.
+    const expectedValue = oppositeSingle ? successProb : goal * successProb;
     return {
       diceCount,
       diceType,
@@ -56,8 +93,8 @@ function standardForDiceCount(
       failureProb: 1 - successProb,
       successProb,
       expectedValue,
-      rerollApplied: false,
-      rerollProbability: 0,
+      rerollApplied: rerollMass > 0,
+      rerollProbability: rerollMass,
     };
   }
 
@@ -129,6 +166,12 @@ function standardForDiceCount(
   };
 }
 
+/**
+ * Distribution of distinct foods showing across the pool, for both dice sets.
+ *
+ * A two-food face deliberately counts as both foods, so one die can yield two:
+ * this is how the unique-foods power works, not an oversight.
+ */
 function computeUniqueFoods(bird: BirdConfig): ComputeResult[] {
   const diceCount = bird.diceCount;
   const results: ComputeResult[] = [];
@@ -264,7 +307,7 @@ function computeMatchXWithinY(bird: BirdConfig, diceType: Dice): ComputeResult[]
   const rolls = bird.rolls ?? 1;
   const goal = bird.matchTarget ?? 1;
   const pred = ProbabilityHelper.makePredicate(bird.target);
-  const p = ProbabilityHelper.targetProbabilityPerFace(diceType, pred);
+  const p = countedProbability(bird, ProbabilityHelper.targetProbabilityPerFace(diceType, pred));
 
   const results: ComputeResult[] = [];
   let dist = new Array(goal + 1).fill(0);

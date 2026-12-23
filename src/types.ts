@@ -30,11 +30,14 @@ export type BirdConfig = {
   iterateRolls?: boolean;
   rolls: number;
   target: string;
+  /**
+   * The hits needed for success. With `sumAcrossRolls` it is instead the maximum
+   * score to calculate up to (dice x rolls), not a threshold.
+   */
   matchTarget?: number;
   oppositeTarget?: boolean;
   sumAcrossRolls?: boolean;
   withholdSuccess?: boolean;
-  consecutiveSuccess?: boolean;
   reroll?: boolean;
   mode: SingleMultiple;
   crossSection?: boolean;

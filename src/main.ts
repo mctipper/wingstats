@@ -1,18 +1,12 @@
-import type { AppRoute, AppState } from '@/types';
+import type { AppState } from '@/types';
 import { renderHeader, renderShell, renderTopNavbar } from '@/render/renderShell';
 import { renderDetailContent } from '@/render/renderDetail';
 import { renderWatoContent } from '@/render/renderWato';
 import { renderByoContent } from '@/render/renderByo';
 import { hideActiveTooltip } from '@/render/tooltip';
+import { parseRoute } from '@/route/parseRoute';
 import { loadBirds } from '@/loader/birdLoader';
 import { ComputeEngine } from '@/compute/computeEngine';
-
-export function parseRoute(hash: string): AppRoute {
-  const normalized = hash.replace(/^#\/?/, '').replace(/\/+$/, '').toLowerCase();
-  if (normalized === 'wato') return 'wato';
-  if (normalized === 'byo') return 'byo';
-  return 'wingstats';
-}
 
 const root = document.getElementById('app') as HTMLElement;
 const state: AppState = {

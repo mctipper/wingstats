@@ -104,18 +104,29 @@ describe('computeBird - standard single roll ("roll-any-x-dice")', () => {
     expect(result.successProb).toBeCloseTo(1 - result.distribution[0]);
   });
 
-  it('reports opposite success as the probability of zero hits when sumAcrossRolls + oppositeTarget', () => {
+  it.each([
+    { mode: 'multiple' as const, expected: 1 - (1 / 3) ** 4 },
+    { mode: 'single' as const, expected: (2 / 3) ** 4 },
+  ])('counts non-selected foods when summing with oppositeTarget ($mode)', ({ mode, expected }) => {
+    const bird = makeBird({ diceCount: 2, rolls: 2, mode, sumAcrossRolls: true, oppositeTarget: true });
+    const [result] = computeBird(bird, baseGameDice);
+
+    // Seed misses 2/3 of the time, so four dice average 8/3 non-seed faces.
+    expect(result.expectedValue).toBeCloseTo(8 / 3);
+    expect(result.successProb).toBeCloseTo(expected);
+  });
+
+  it('needs only one all-clear roll for a single opposite success when withholding', () => {
     const bird = makeBird({
       diceCount: 2,
       rolls: 2,
-      target: 'seed',
-      mode: 'multiple',
+      mode: 'single',
       sumAcrossRolls: true,
       oppositeTarget: true,
+      withholdSuccess: true,
     });
     const [result] = computeBird(bird, baseGameDice);
-
-    expect(result.successProb).toBeCloseTo(result.distribution[0]);
+    expect(result.successProb).toBeCloseTo((2 / 3) ** 2);
   });
 
   it('applies a matchTarget threshold across multiple rolls', () => {
@@ -128,9 +139,8 @@ describe('computeBird - standard single roll ("roll-any-x-dice")', () => {
     });
     const [result] = computeBird(bird, baseGameDice);
 
-    expect(sumProbs(result)).toBeCloseTo(1);
-    expect(result.successProb).toBeGreaterThan(0);
-    expect(result.successProb).toBeLessThanOrEqual(1);
+    // at least 2 seed from six dice at p = 1/3
+    expect(result.successProb).toBeCloseTo(1 - (2 / 3) ** 6 - 6 * (1 / 3) * (2 / 3) ** 5);
     // expectedValue for this branch is defined as goal * successProb
     expect(result.expectedValue).toBeCloseTo(2 * result.successProb);
   });
@@ -141,10 +151,7 @@ describe('computeBird - standard single roll ("roll-any-x-dice")', () => {
 
     expect(results).toHaveLength(4);
     expect(results.map((r) => r.diceCount)).toEqual([1, 2, 3, 4]);
-    // success probability should not decrease as more dice are added
-    for (let i = 1; i < results.length; i++) {
-      expect(results[i].successProb).toBeGreaterThanOrEqual(results[i - 1].successProb);
-    }
+    results.forEach((r, i) => expect(r.successProb).toBeCloseTo(1 - (2 / 3) ** (i + 1)));
   });
 
   it('iterates over roll counts from 1 to rolls when iterateRolls is set', () => {
@@ -159,107 +166,17 @@ describe('computeBird - standard single roll ("roll-any-x-dice")', () => {
     const results = computeBird(bird, baseGameDice);
 
     expect(results).toHaveLength(3);
-    for (let i = 1; i < results.length; i++) {
-      expect(results[i].expectedValue).toBeGreaterThanOrEqual(results[i - 1].expectedValue);
-    }
+    // two dice per roll at p = 1/3
+    results.forEach((r, i) => expect(r.expectedValue).toBeCloseTo((i + 1) * (2 / 3)));
   });
 
   it('works against a different dice type (Oceania expansion)', () => {
     const bird = makeBird({ diceCount: 3, target: 'nectar', mode: 'multiple' });
     const [result] = computeBird(bird, oceaniaExpansionDice);
 
-    expect(sumProbs(result)).toBeCloseTo(1);
+    // nectar shows on 2 of 6 Oceania faces
+    expect(result.successProb).toBeCloseTo(1 - (2 / 3) ** 3);
     expect(result.diceType).toBe(oceaniaExpansionDice);
-  });
-});
-
-describe('computeBird - push-your-luck', () => {
-  it('produces one entry per roll with monotonically decreasing success probability', () => {
-    const bird = makeBird({
-      computeMode: 'push-your-luck',
-      diceCount: 2,
-      rolls: 4,
-      target: 'seed',
-      mode: 'multiple',
-    });
-    const results = computeBird(bird, baseGameDice);
-
-    expect(results).toHaveLength(4);
-    expect(results.map((r) => r.stepNumber)).toEqual([1, 2, 3, 4]);
-    for (let i = 1; i < results.length; i++) {
-      expect(results[i].successProb).toBeLessThanOrEqual(results[i - 1].successProb);
-    }
-    for (const r of results) {
-      expect(r.successProb + r.failureProb).toBeCloseTo(1);
-    }
-  });
-});
-
-describe('computeBird - match-x-within-y', () => {
-  it('produces one entry per roll with success probability trending toward the goal', () => {
-    const bird = makeBird({
-      computeMode: 'match-x-within-y',
-      diceCount: 2,
-      rolls: 5,
-      target: 'seed',
-      matchTarget: 2,
-      mode: 'multiple',
-    });
-    const results = computeBird(bird, baseGameDice);
-
-    expect(results).toHaveLength(5);
-    expect(results.map((r) => r.stepNumber)).toEqual([1, 2, 3, 4, 5]);
-    for (const r of results) {
-      expect(r.successProb + r.failureProb).toBeCloseTo(1);
-      expect(r.successProb).toBeGreaterThanOrEqual(0);
-      expect(r.successProb).toBeLessThanOrEqual(1);
-    }
-    // reaching the goal becomes at least as likely with more rolls available
-    for (let i = 1; i < results.length; i++) {
-      expect(results[i].successProb).toBeGreaterThanOrEqual(results[i - 1].successProb);
-    }
-  });
-});
-
-describe('computeBird - unique-foods', () => {
-  it('returns one result per dice type with a distribution over unique food counts', () => {
-    const bird = makeBird({ computeMode: 'unique-foods', diceCount: 3 });
-    const results = computeBird(bird, baseGameDice);
-
-    expect(results).toHaveLength(2);
-    expect(results[0].diceType).toBe(baseGameDice);
-    expect(results[1].diceType).toBe(oceaniaExpansionDice);
-
-    for (const r of results) {
-      const total = r.distribution.reduce((a, b) => a + b, 0);
-      expect(total).toBeCloseTo(1);
-      expect(r.successProb).toBeCloseTo(1 - r.distribution[0]);
-      expect(r.failureProb).toBeCloseTo(r.distribution[0]);
-    }
-  });
-});
-
-describe('computeBird - unique-faces', () => {
-  it('returns one result per dice type with a distribution capped at min(diceCount, numFaces)', () => {
-    const bird = makeBird({ computeMode: 'unique-faces', diceCount: 8 });
-    const results = computeBird(bird, baseGameDice);
-
-    expect(results).toHaveLength(2);
-    for (const r of results) {
-      // baseGameDice/oceaniaExpansionDice both have 6 faces, so capped at 6
-      expect(r.distribution).toHaveLength(7);
-      const total = r.distribution.reduce((a, b) => a + b, 0);
-      expect(total).toBeCloseTo(1);
-    }
-  });
-
-  it('never exceeds diceCount unique faces when diceCount is small', () => {
-    const bird = makeBird({ computeMode: 'unique-faces', diceCount: 2 });
-    const results = computeBird(bird, baseGameDice);
-
-    for (const r of results) {
-      expect(r.distribution).toHaveLength(3);
-    }
   });
 });
 

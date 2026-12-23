@@ -4,6 +4,8 @@ import { computeBird } from '@/compute/computeHelper';
 import { renderBirdCard } from '@/render/renderDetail';
 import { createTooltipBtn } from '@/render/tooltip';
 import { camelCaseDisplay } from '@/utils';
+import { showsMatchTarget } from '@/view/byoFields';
+import { getModifierLock, type ModifierKey } from '@/view/byoModifierRules';
 
 export interface ByoState {
   name: string;
@@ -21,16 +23,8 @@ export interface ByoState {
   oppositeTarget: boolean;
   sumAcrossRolls: boolean;
   withholdSuccess: boolean;
-  consecutiveSuccess: boolean;
   reroll: boolean;
 }
-
-type ModifierKey =
-  | 'oppositeTarget'
-  | 'sumAcrossRolls'
-  | 'withholdSuccess'
-  | 'consecutiveSuccess'
-  | 'reroll';
 
 const COMPUTE_MODES: Array<{ value: ComputeMode; label: string }> = [
   { value: 'roll-dice-not-in-the-birdfeeder', label: 'Roll dice not in the birdfeeder' },
@@ -64,11 +58,6 @@ const MODIFIERS: Array<{ key: ModifierKey; label: string; description: string }>
     description: 'Keeps successful dice out of the pool for later rolls.',
   },
   {
-    key: 'consecutiveSuccess',
-    label: 'Consecutive success',
-    description: 'Requires each success to follow on from the previous roll.',
-  },
-  {
     key: 'reroll',
     label: 'Reroll on all equal non-target faces',
     description: 'Rerolls the pool when every die shows the same non-target face.',
@@ -93,7 +82,6 @@ export interface PowerCapabilities {
   withholdSuccess: boolean;
   /** Withhold success is part of the power model and cannot be toggled off. */
   withholdSuccessLocked: boolean;
-  consecutiveSuccess: boolean;
   reroll: boolean;
 }
 
@@ -110,7 +98,6 @@ export function getPowerCapabilities(mode: ComputeMode): PowerCapabilities {
     sumAcrossRolls: false,
     withholdSuccess: false,
     withholdSuccessLocked: false,
-    consecutiveSuccess: false,
     reroll: false,
   };
 
@@ -142,7 +129,6 @@ export function getPowerCapabilities(mode: ComputeMode): PowerCapabilities {
     sumAcrossRolls: true,
     withholdSuccess: true,
     withholdSuccessLocked: false,
-    consecutiveSuccess: true,
     reroll: true,
   };
 }
@@ -188,10 +174,10 @@ export function normalizeState(state: ByoState): void {
     state.mode = 'single';
   }
 
-  // Advanced modifiers are intentionally never gated by power type or roll
-  // count. Reroll is the sole exception: it requires the full five-dice pool.
-  if (state.diceCount !== 5) {
-    state.reroll = false;
+  // Hold locked modifiers at the value their disabled checkbox shows.
+  for (const { key } of MODIFIERS) {
+    const lock = getModifierLock(key, state);
+    if (lock) state[key] = lock.value;
   }
 
   if (state.diceKey === 'base') {
@@ -201,6 +187,18 @@ export function normalizeState(state: ByoState): void {
   if (caps.target && state.targets.length === 0) {
     state.targets = ['seed'];
   }
+}
+
+/**
+ * Switches power type. A modifier the old type forced on is released first, so
+ * it does not linger as if the user had ticked it.
+ */
+export function changeComputeMode(state: ByoState, computeMode: ComputeMode): void {
+  for (const { key } of MODIFIERS) {
+    if (getModifierLock(key, state)?.value) state[key] = false;
+  }
+  state.computeMode = computeMode;
+  normalizeState(state);
 }
 
 /** Maps the form state onto the BirdConfig shape consumed by the compute engine. */
@@ -221,7 +219,6 @@ export function buildByoBirdConfig(state: ByoState): BirdConfig {
     oppositeTarget: state.oppositeTarget,
     sumAcrossRolls: state.sumAcrossRolls,
     withholdSuccess: state.withholdSuccess,
-    consecutiveSuccess: state.consecutiveSuccess,
     reroll: state.reroll,
     mode: state.mode,
   };
@@ -349,7 +346,6 @@ export function loadBirdIntoState(state: ByoState, bird: BirdConfig): void {
     typeof bird.withholdSuccess === 'boolean'
       ? bird.withholdSuccess
       : bird.computeMode === 'match-x-within-y' && (bird.rolls ?? 1) > 1;
-  state.consecutiveSuccess = !!bird.consecutiveSuccess;
   state.reroll = !!bird.reroll;
 
   normalizeState(state);
@@ -520,11 +516,10 @@ export function renderByoContent(pageContent: HTMLElement, birds: BirdConfig[] =
     iterateDice: false,
     rolls: 1,
     iterateRolls: false,
-    matchTarget: 2,
+    matchTarget: 1,
     oppositeTarget: false,
     sumAcrossRolls: false,
     withholdSuccess: false,
-    consecutiveSuccess: false,
     reroll: false,
   };
 
@@ -645,8 +640,7 @@ export function renderByoContent(pageContent: HTMLElement, birds: BirdConfig[] =
     });
     powerSelect.onchange = () => {
       markConfigEdited();
-      state.computeMode = powerSelect.value as ComputeMode;
-      normalizeState(state);
+      changeComputeMode(state, powerSelect.value as ComputeMode);
       renderControls();
       renderOutput();
     };
@@ -795,10 +789,7 @@ export function renderByoContent(pageContent: HTMLElement, birds: BirdConfig[] =
     paramsGrid.appendChild(diceCountField);
 
     const showRolls = caps.rolls;
-    const showMatchTarget =
-      caps.matchTarget &&
-      (state.computeMode === 'match-x-within-y' ||
-        (state.rolls > 1 && !state.sumAcrossRolls));
+    const showMatchTarget = showsMatchTarget(state, caps.matchTarget);
 
     if (showRolls) {
       const rollsField = document.createElement('div');
@@ -898,13 +889,13 @@ export function renderByoContent(pageContent: HTMLElement, birds: BirdConfig[] =
     advGrid.className = 'adv-grid';
 
     MODIFIERS.forEach(({ key, label, description }) => {
-      // Reroll is the only advanced modifier with an enablement condition.
-      const disabled = key === 'reroll' && state.diceCount !== 5;
+      const lock = getModifierLock(key, state);
+      const disabled = lock !== null;
 
       const lbl = document.createElement('label');
       lbl.className = `checkbox-inline${disabled ? ' is-disabled' : ''}`;
-      if (disabled) {
-        lbl.title = 'Reroll can only be enabled with 5 dice.';
+      if (lock) {
+        lbl.title = lock.reason;
       }
 
       const cb = document.createElement('input');

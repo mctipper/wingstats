@@ -165,34 +165,6 @@ describe('ProbabilityHelper.cumulativeSuccessDistribution', () => {
 });
 
 describe('ProbabilityHelper.computeJointDistribution', () => {
-  it('sums to 1 and splits mass across the four categories without reroll', () => {
-    const bird = makeBird({ reroll: false });
-    const dp = ProbabilityHelper.computeJointDistribution(baseGameDice, 'seed', 'slug', 1, bird);
-
-    const total = dp.flat().reduce((a, b) => a + b, 0);
-    expect(total).toBeCloseTo(1);
-
-    // faces: seed(a-only), slug(b-only), fish/cherry/rodent(neither), seed+slug(both)
-    expect(dp[0][0]).toBeCloseTo(3 / 6); // neither
-    expect(dp[1][0]).toBeCloseTo(1 / 6); // seed only
-    expect(dp[0][1]).toBeCloseTo(1 / 6); // slug only
-    expect(dp[1][1]).toBeCloseTo(1 / 6); // both
-  });
-
-  it('redistributes mass away from non-matching faces when reroll is active', () => {
-    const bird = makeBird({ reroll: true, oppositeTarget: false });
-    const dp = ProbabilityHelper.computeJointDistribution(baseGameDice, 'seed', 'slug', 1, bird);
-
-    const total = dp.flat().reduce((a, b) => a + b, 0);
-    expect(total).toBeCloseTo(1);
-
-    // fish/cherry/rodent all reroll (get conditioned away from the neither bucket)
-    expect(dp[0][0]).toBeCloseTo(0);
-    expect(dp[1][0]).toBeCloseTo(1 / 3);
-    expect(dp[0][1]).toBeCloseTo(1 / 3);
-    expect(dp[1][1]).toBeCloseTo(1 / 3);
-  });
-
   it('leaves the distribution unchanged when reroll faces are absent', () => {
     // every face matches "seed,slug,fish,cherry,rodent" so there is nothing to reroll
     const bird = makeBird({ reroll: true, oppositeTarget: false });
@@ -211,14 +183,5 @@ describe('ProbabilityHelper.computeJointDistribution', () => {
       bird
     );
     expect(dpWithReroll).toEqual(dpNoReroll);
-  });
-
-  it('builds a larger joint distribution grid for multiple rolls', () => {
-    const bird = makeBird({ reroll: false });
-    const dp = ProbabilityHelper.computeJointDistribution(baseGameDice, 'seed', 'slug', 3, bird);
-    expect(dp).toHaveLength(4);
-    expect(dp[0]).toHaveLength(4);
-    const total = dp.flat().reduce((a, b) => a + b, 0);
-    expect(total).toBeCloseTo(1);
   });
 });

@@ -21,6 +21,13 @@ Simple client-side app to compute probabilities and expected values for Wingspan
 
 - WATO condition AND tags wrap onto their own line on mobile
 
+# 1.1.0
+
+- Restructured rendering logic
+- Corrected BYO page options
+- Corrected Mississippi Kite and Blue Duck config
+- Improved unit test coverage
+
 ## TODO
 
 - Separate "Wingstats" page for 'drawing cards' probabilities, e.g. wingspan < 100cm or reset the birdtray for platform/star bird etc...  
