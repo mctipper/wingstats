@@ -9,7 +9,6 @@ export function camelCaseDisplay(value: string): string {
 export function formatPercent(value: number | undefined): string {
   if (typeof value !== 'number' || !isFinite(value)) return '0.00%';
   const clamped = Math.max(0, Math.min(1, value));
-  if (clamped >= 1) return '100.00%';
   const percent = clamped * 100;
   if (percent >= 1) return `${percent.toFixed(2)}%`;
   let temp = percent;

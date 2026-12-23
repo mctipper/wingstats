@@ -26,7 +26,29 @@ export class ProbabilityHelper {
     return dist;
   }
 
-  static cumulativeSuccessDistribution(diceCount: number, rolls: number, p: number, withhold: boolean): number[] {
+  /**
+   * Hit distribution for one roll after the reroll rule. `rerollMass` is the
+   * chance of the pool showing one identical uncounted face; such a roll scores
+   * no hits and is replaced, so the rest is conditioned on it not happening.
+   */
+  static rerolledDistribution(n: number, p: number, rerollMass: number): number[] {
+    const dist = this.distributionCounts(n, p);
+    if (rerollMass <= 0 || rerollMass >= 1) return dist;
+    dist[0] = Math.max(0, dist[0] - rerollMass);
+    return dist.map((prob) => prob / (1 - rerollMass));
+  }
+
+  /**
+   * Distribution of total hits over several rolls. `rerollMass` applies only to
+   * rolls of the full pool: once hits are withheld the reroll rule cannot fire.
+   */
+  static cumulativeSuccessDistribution(
+    diceCount: number,
+    rolls: number,
+    p: number,
+    withhold: boolean,
+    rerollMass = 0
+  ): number[] {
     if (rolls <= 0) return [1];
     if (withhold) {
       const max = diceCount;
@@ -38,8 +60,9 @@ export class ProbabilityHelper {
           const probSoFar = dist[s];
           if (probSoFar === 0) continue;
           const currentDice = Math.max(0, diceCount - s);
+          const pool = this.rerolledDistribution(currentDice, p, currentDice === diceCount ? rerollMass : 0);
           for (let k = 0; k <= currentDice; k++) {
-            const pK = this.probExactly(k, currentDice, p);
+            const pK = pool[k];
             const newS = Math.min(max, s + k);
             next[newS] += probSoFar * pK;
           }
@@ -49,8 +72,7 @@ export class ProbabilityHelper {
       return dist;
     }
 
-    const per = this.distributionCounts(diceCount, p);
-    const max = diceCount * rolls;
+    const per = this.rerolledDistribution(diceCount, p, rerollMass);
     let dist = new Array(1).fill(1);
     for (let r = 0; r < rolls; r++) {
       const next = new Array(dist.length + per.length - 1).fill(0);
@@ -62,7 +84,6 @@ export class ProbabilityHelper {
       }
       dist = next;
     }
-    if (dist.length < max + 1) dist.length = max + 1;
     return dist;
   }
 
