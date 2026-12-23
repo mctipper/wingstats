@@ -75,7 +75,6 @@ function makeByoState(overrides: Partial<ByoState> = {}): ByoState {
     oppositeTarget: false,
     sumAcrossRolls: false,
     withholdSuccess: false,
-    consecutiveSuccess: false,
     reroll: false,
     ...overrides,
   };
@@ -179,7 +178,6 @@ describe('BYO power-type capabilities', () => {
       sumAcrossRolls: false,
       withholdSuccess: false,
       withholdSuccessLocked: false,
-      consecutiveSuccess: false,
       reroll: false,
     });
 
@@ -205,7 +203,7 @@ describe('BYO power-type capabilities', () => {
 });
 
 describe('BYO state normalisation', () => {
-  it('keeps advanced modifiers across power types while still gating other controls', () => {
+  it('drops modifiers a power type cannot use while gating other controls', () => {
     const matchState = makeByoState({
       computeMode: 'match-x-within-y',
       mode: 'multiple',
@@ -217,7 +215,6 @@ describe('BYO state normalisation', () => {
       oppositeTarget: true,
       sumAcrossRolls: true,
       withholdSuccess: false,
-      consecutiveSuccess: true,
       reroll: true,
     });
 
@@ -227,10 +224,9 @@ describe('BYO state normalisation', () => {
     expect(matchState.iterateDice).toBe(false);
     expect(matchState.iterateRolls).toBe(false);
     expect(matchState.oppositeTarget).toBe(true);
-    expect(matchState.sumAcrossRolls).toBe(true);
-    expect(matchState.withholdSuccess).toBe(false);
-    expect(matchState.consecutiveSuccess).toBe(true);
-    expect(matchState.reroll).toBe(true);
+    expect(matchState.sumAcrossRolls).toBe(false);
+    expect(matchState.withholdSuccess).toBe(true);
+    expect(matchState.reroll).toBe(false);
 
     const uniqueState = makeByoState({
       computeMode: 'unique-foods',
@@ -239,15 +235,13 @@ describe('BYO state normalisation', () => {
       oppositeTarget: true,
       sumAcrossRolls: true,
       withholdSuccess: true,
-      consecutiveSuccess: true,
       reroll: true,
     });
     normalizeState(uniqueState);
-    expect(uniqueState.oppositeTarget).toBe(true);
-    expect(uniqueState.sumAcrossRolls).toBe(true);
-    expect(uniqueState.withholdSuccess).toBe(true);
-    expect(uniqueState.consecutiveSuccess).toBe(true);
-    expect(uniqueState.reroll).toBe(true);
+    expect(uniqueState.oppositeTarget).toBe(false);
+    expect(uniqueState.sumAcrossRolls).toBe(false);
+    expect(uniqueState.withholdSuccess).toBe(false);
+    expect(uniqueState.reroll).toBe(false);
   });
 
   it('keeps modifiers on a single roll and only clears reroll below five dice', () => {
@@ -259,7 +253,6 @@ describe('BYO state normalisation', () => {
       oppositeTarget: true,
       sumAcrossRolls: true,
       withholdSuccess: true,
-      consecutiveSuccess: true,
       reroll: true,
     });
 
@@ -268,7 +261,6 @@ describe('BYO state normalisation', () => {
     expect(state.oppositeTarget).toBe(true);
     expect(state.sumAcrossRolls).toBe(true);
     expect(state.withholdSuccess).toBe(true);
-    expect(state.consecutiveSuccess).toBe(true);
     expect(state.reroll).toBe(false);
     expect(state.mode).toBe('multiple');
 
@@ -280,7 +272,7 @@ describe('BYO state normalisation', () => {
       reroll: true,
     });
     normalizeState(fullPool);
-    expect(fullPool.reroll).toBe(true);
+    expect(fullPool.reroll).toBe(false);
     expect(fullPool.iterateDice).toBe(true);
   });
 
@@ -308,7 +300,6 @@ describe('BYO loading existing bird powers', () => {
       oppositeTarget: true,
       sumAcrossRolls: true,
       withholdSuccess: true,
-      consecutiveSuccess: true,
       reroll: true,
     });
 
@@ -323,7 +314,6 @@ describe('BYO loading existing bird powers', () => {
     expect(state.oppositeTarget).toBe(true);
     expect(state.sumAcrossRolls).toBe(true);
     expect(state.withholdSuccess).toBe(true);
-    expect(state.consecutiveSuccess).toBe(true);
     expect(state.reroll).toBe(true);
   });
 
