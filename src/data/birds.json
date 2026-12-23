@@ -97,6 +97,7 @@
     "rolls": 1,
     "target": "rodent",
     "oppositeTarget": true,
+    "matchTarget": 5,
     "reroll": true,
     "mode": "single"
   },
@@ -369,7 +370,6 @@
     "diceCount": 4,
     "rolls": 1,
     "target": "rodent",
-    "reroll": true,
     "mode": "multiple"
   },
   {
