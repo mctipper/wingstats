@@ -30,7 +30,7 @@ const HEADER_CONTENT: Record<AppRoute, HeaderContent> = {
   },
   byo: {
     title: 'Build Your Own',
-    blurb: 'Configure a custom bird power dice activation and inspect its probability breakdown and expected value.',
+    blurb: 'Load an existing bird power as a starting point, or build your own from scratch, then inspect its probability breakdown and expected value.',
   },
 };
 
