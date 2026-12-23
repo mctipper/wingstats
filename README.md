@@ -28,6 +28,10 @@ Simple client-side app to compute probabilities and expected values for Wingspan
 - Corrected Mississippi Kite and Blue Duck config
 - Improved unit test coverage
 
+# 1.1.1
+
+- Update GitHub Actions to correct Node version
+
 ## TODO
 
 - Separate "Wingstats" page for 'drawing cards' probabilities, e.g. wingspan < 100cm or reset the birdtray for platform/star bird etc...  
