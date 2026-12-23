@@ -569,6 +569,22 @@ body {
 }
 
 /* WATO controls & results */
+.wato-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 24px;
+}
+
+/* Keep fields at the top when the results are the taller column. */
+.wato-layout > .form-card {
+  align-content: start;
+}
+
+.wato-result-panel {
+  border-left: 1px solid var(--border-card);
+  padding-left: 24px;
+}
+
 .wato-face-status {
   font-size: 0.86rem;
   font-weight: 600;
@@ -643,29 +659,12 @@ body {
   gap: 10px;
 }
 
-.wato-condition-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
 .wato-condition-controls {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  flex: 1 1 auto;
   min-width: 0;
-}
-
-.wato-and-tag {
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  color: var(--accent-green);
-  border: 1px solid var(--accent-green);
-  border-radius: 4px;
-  padding: 2px 6px;
 }
 
 .icon-remove-btn {
@@ -696,7 +695,6 @@ body {
 
 .wato-metrics {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 12px;
   margin-top: 6px;
 }
@@ -881,6 +879,28 @@ body {
   margin: 0;
 }
 
+/* Stack the WATO odds beneath the options once the columns get cramped */
+@media (max-width: 720px) {
+  .wato-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wato-result-panel {
+    border-left: none;
+    border-top: 1px solid var(--border-card);
+    padding: 16px 0 0;
+  }
+
+  /* Tighter fields keep each remove button on its condition's line on phones. */
+  .wato-condition-controls {
+    gap: 6px;
+  }
+
+  .wato-condition-controls .form-select {
+    padding-inline: 4px;
+  }
+}
+
 /* Keep the navbar usable on narrow screens */
 @media (max-width: 620px) {
   .top-navbar {
@@ -890,16 +910,5 @@ body {
   .top-navbar .search-wrapper {
     max-width: 100%;
     margin-left: 0;
-  }
-
-  /* Drop the AND tag onto its own line above each condition's controls. */
-  .wato-condition-row {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  .wato-condition-controls {
-    flex: 0 0 auto;
-    width: 100%;
   }
 }
